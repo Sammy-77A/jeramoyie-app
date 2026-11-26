@@ -12,3 +12,4 @@ out
 .env.local.bak
 .env*.bak
 *.bak
+.tmp

@@ -2,6 +2,22 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    // Whatever people type, land on the real form.
+    const aliases: Array<[string, string]> = [
+      ["/signin", "/login"],
+      ["/sign-in", "/login"],
+      ["/log-in", "/login"],
+      ["/login/member", "/login"],
+      ["/signup", "/register"],
+      ["/sign-up", "/register"],
+    ];
+    return aliases.map(([source, destination]) => ({
+      source,
+      destination,
+      permanent: false,
+    }));
+  },
   async headers() {
     return [
       {
