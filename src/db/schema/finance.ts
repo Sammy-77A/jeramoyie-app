@@ -151,6 +151,9 @@ export const pendingPayments = pgTable(
     memberId: integer("member_id").references(() => members.id, { onDelete: "cascade" }),
     amount: money("amount").notNull(),
     paymentType: paymentType("payment_type").notNull(),
+    /** Which payment adapter created this request ("daraja", "payhero", ...). */
+    provider: varchar("provider", { length: 40 }).notNull().default("manual"),
+    /** Provider-side id used to match the webhook (Daraja: CheckoutRequestID). */
     checkoutRequestId: varchar("checkout_request_id", { length: 64 }).notNull(),
     merchantRequestId: varchar("merchant_request_id", { length: 64 }),
     mpesaReceipt: varchar("mpesa_receipt", { length: 32 }),

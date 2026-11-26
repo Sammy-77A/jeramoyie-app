@@ -1,8 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePaidMember } from "@/lib/auth";
-import { initiateStk, type PaymentPurpose } from "@/lib/services/payments";
-import { mpesaConfigured } from "@/lib/env";
+import { initiateCollection, type PaymentPurpose } from "@/lib/services/payments";
+import { collectionsAvailable } from "@/lib/payments";
 import { amountSchema, formToObject } from "@/lib/validation";
 import {
   memberWeekly,
@@ -42,7 +42,7 @@ async function depositAction(formData: FormData) {
   try {
     const amount = amountSchema.parse(data.amount);
     const purpose = (data.purpose as PaymentPurpose) ?? "normal_savings";
-    await initiateStk({ memberId: member.id, phone: member.phone, amount, purpose });
+    await initiateCollection({ memberId: member.id, phone: member.phone, amount, purpose });
     revalidatePath("/savings");
     redirect(`/savings?sent=${encodeURIComponent(amount.toFixed(2))}`);
   } catch (error) {
@@ -102,9 +102,9 @@ export default async function SavingsPage({
 
       <Card
         title="Make a payment"
-        subtitle={mpesaConfigured ? "You will get an M-Pesa prompt on your phone." : undefined}
+        subtitle={collectionsAvailable() ? "You will get an M-Pesa prompt on your phone." : undefined}
       >
-        {mpesaConfigured ? (
+        {collectionsAvailable() ? (
           <form action={depositAction} className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
             <div>
               <label className={labelClass} htmlFor="purpose">

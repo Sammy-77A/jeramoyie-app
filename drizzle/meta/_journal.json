@@ -8,6 +8,13 @@
       "when": 1795718959470,
       "tag": "0000_clever_albert_cleary",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795723738221,
+      "tag": "0001_left_patriot",
+      "breakpoints": true
     }
   ]
 }

@@ -9,7 +9,7 @@ import { members, pendingRegistrations, securityLog } from "@/db/schema";
 import { hashPassword } from "@/lib/password";
 import { createSession } from "@/lib/session";
 import { formToObject, registerSchema } from "@/lib/validation";
-import { mpesaConfigured } from "@/lib/env";
+import { collectionsAvailable } from "@/lib/payments";
 
 export type RegisterState = { error?: string; fieldErrors?: Record<string, string> };
 
@@ -52,7 +52,7 @@ export async function registerAction(
    * on an STK Push; without it (local/sandbox) the account is created unpaid so
    * the office can mark the fee as received.
    */
-  if (mpesaConfigured) {
+  if (collectionsAvailable()) {
     await db.insert(pendingRegistrations).values({
       token,
       name,

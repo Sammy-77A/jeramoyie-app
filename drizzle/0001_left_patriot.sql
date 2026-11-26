@@ -1,0 +1,1 @@
+ALTER TABLE "pending_payments" ADD COLUMN "provider" varchar(40) DEFAULT 'manual' NOT NULL;

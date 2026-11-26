@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { requirePaidMember } from "@/lib/auth";
 import { getMemberSummary, normalLoanLimit } from "@/lib/finance-summary";
 import { listLoansForMember, loanVoteCounts } from "@/lib/services/loans";
-import { initiateStk, repayableLoans } from "@/lib/services/payments";
+import { initiateCollection, repayableLoans } from "@/lib/services/payments";
 import { amountSchema, formToObject } from "@/lib/validation";
-import { mpesaConfigured } from "@/lib/env";
+import { collectionsAvailable } from "@/lib/payments";
 import { formatKes } from "@/lib/money";
 import { Card, Empty, Money, PageHeader, Status, Table, buttonClass, buttonOutlineClass, inputClass, labelClass } from "@/components/ui";
 
@@ -18,7 +18,7 @@ async function repayAction(formData: FormData) {
   try {
     const amount = amountSchema.parse(data.amount);
     const loanId = Number(data.loanId);
-    await initiateStk({ memberId: member.id, phone: member.phone, amount, purpose: "loan_repayment", loanId });
+    await initiateCollection({ memberId: member.id, phone: member.phone, amount, purpose: "loan_repayment", loanId });
     redirect(`/loans?sent=1`);
   } catch (error) {
     redirect(`/loans?error=${encodeURIComponent(error instanceof Error ? error.message : "Payment failed")}`);
@@ -109,8 +109,8 @@ export default async function LoansPage({
       </Card>
 
       {active.length > 0 ? (
-        <Card title="Repay a loan" subtitle={mpesaConfigured ? "Pay with M-Pesa" : "Ask the treasurer to record a cash payment."}>
-          {mpesaConfigured ? (
+        <Card title="Repay a loan" subtitle={collectionsAvailable() ? "Pay from your phone" : "Ask the treasurer to record a cash payment."}>
+          {collectionsAvailable() ? (
             <form action={repayAction} className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <div>
                 <label className={labelClass} htmlFor="loanId">Loan</label>

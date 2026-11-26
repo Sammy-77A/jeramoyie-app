@@ -27,15 +27,15 @@ Legend: **done** = built and verified · **next** = designed, not built yet
 
 | Legacy file(s) | Feature | Remaster route | Status |
 |---|---|---|---|
-| `admin_dashboard.php` | Group totals, membership, arrears | `/admin` | next |
-| `admin_members.php`, `admin_member_profile.php` | Member list, edit member, mark paid | `/admin/members` | next |
-| `admin_loans.php` | Approve/reject, 2/3 vote threshold, Loan Chairperson instant approval | `/admin/loans` | next |
-| `admin_finance.php` | Record deposits, withdrawals, repayments | `/admin/finance` | next |
-| `admin_welfare.php` | Approve and pay welfare claims | `/admin/welfare` | next |
+| `admin_dashboard.php` | Group totals, membership, arrears | `/admin` | done |
+| `admin_members.php`, `admin_member_profile.php` | Member list, edit member, mark paid | `/admin/members` | done |
+| `admin_loans.php` | Approve/reject, 2/3 vote threshold, Loan Chairperson instant approval | `/admin/loans` | done |
+| `admin_finance.php` | Record deposits, withdrawals, repayments | `/admin/finance` | done |
+| `admin_welfare.php` | Approve and pay welfare claims | `/admin/welfare` | done |
 | `admin_attendance.php`, `attendance`, `meeting_attendance` | Meeting registers, apologies | `/admin/attendance` | next |
-| `admin_announcements.php` | Post announcements with priority | `/admin/announcements` | next |
-| `admin_sharing.php`, `sharing_normal_process.php`, `sharing_table_process.php` | Yearly dividend run, M-Pesa B2C payouts, reinvest option | `/admin/sharing` | next |
-| `admin_audit_log.php`, `admin_logs` | Admin action audit trail | `/admin/audit` | next |
+| `admin_announcements.php` | Post announcements with priority | `/admin/announcements` | done |
+| `admin_sharing.php`, `sharing_normal_process.php`, `sharing_table_process.php` | Yearly dividend run, M-Pesa B2C payouts, reinvest option | `/admin/sharing` | done |
+| `admin_audit_log.php`, `admin_logs` | Admin action audit trail | `/admin/audit` | done |
 | `meetings`, `meeting_minutes` | Meetings and minutes | `/admin/meetings` | next |
 
 ## Community credit book

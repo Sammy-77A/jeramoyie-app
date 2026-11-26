@@ -9,3 +9,6 @@ out
 .pglite-data
 .env.neon
 .env.production
+.env.local.bak
+.env*.bak
+*.bak

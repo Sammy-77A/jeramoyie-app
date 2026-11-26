@@ -9,6 +9,9 @@ const schema = z.object({
   APP_URL: z.string().url().default("http://localhost:3000"),
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 chars"),
 
+  /** Active payment adapter id. Add it to the providers registry when adding one. */
+  PAYMENT_PROVIDER: z.enum(["daraja", "manual"]).default("manual"),
+
   MPESA_ENV: z.enum(["sandbox", "production"]).default("sandbox"),
   MPESA_CONSUMER_KEY: z.string().optional(),
   MPESA_CONSUMER_SECRET: z.string().optional(),
@@ -30,6 +33,8 @@ const schema = z.object({
   MAIL_FROM: z.string().default("Jeramoyie <no-reply@jeramoyie.co.ke>"),
 
   CRON_SECRET: z.string().optional(),
+  /** Optional shared key checked by /api/payments/webhook/* (?key= or x-webhook-secret). */
+  PAYMENT_WEBHOOK_SECRET: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -40,13 +45,5 @@ if (!parsed.success) {
 }
 
 export const env = parsed.data;
-
-export const mpesaConfigured = Boolean(
-  env.MPESA_CONSUMER_KEY && env.MPESA_CONSUMER_SECRET && env.MPESA_SHORTCODE && env.MPESA_PASSKEY,
-);
-
-export const b2cConfigured = Boolean(
-  env.B2C_CONSUMER_KEY && env.B2C_CONSUMER_SECRET && env.B2C_SHORTCODE && env.B2C_SECURITY_CREDENTIAL,
-);
 
 export const emailConfigured = Boolean(env.RESEND_API_KEY);

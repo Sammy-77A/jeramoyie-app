@@ -3,8 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { loans, members, pendingPayments } from "@/db/schema";
 import { decimal } from "@/lib/money";
-import { stkPush } from "@/lib/mpesa/daraja";
-import { mpesaConfigured, env } from "@/lib/env";
+import { collectionsAvailable, getPaymentProvider, getProviderById, type PaymentEvent } from "@/lib/payments";
 import { applyRepayment, creditSavings, creditShares, creditWelfare, payWeekly } from "@/lib/services/ledger";
 import { notify } from "@/lib/notify";
 
@@ -15,86 +14,84 @@ export type PaymentPurpose =
   | "weekly"
   | "loan_repayment";
 
-export async function initiateStk(input: {
+/**
+ * Ask the active provider to collect money. The provider is chosen by config,
+ * never imported directly, so the same call works for any gateway.
+ */
+export async function initiateCollection(input: {
   memberId: number;
   phone: string;
   amount: number;
   purpose: PaymentPurpose;
   loanId?: number;
-}): Promise<{ checkoutRequestId: string; message: string }> {
-  if (!mpesaConfigured) {
-    throw new Error("M-Pesa is not configured yet. Pay at the meeting and the treasurer will record it.");
+}): Promise<{ reference: string; message: string }> {
+  if (!collectionsAvailable()) {
+    throw new Error("Online payments are not connected yet. Pay at the meeting and the treasurer will record it.");
   }
   if (input.amount <= 0) throw new Error("Enter an amount greater than zero");
 
-  const response = await stkPush({
+  const provider = getPaymentProvider();
+  const result = await provider.initiateCollection({
     phone: input.phone,
     amount: input.amount,
-    accountReference: `JM${input.memberId}`,
-    description: input.purpose.replace(/_/g, " ").slice(0, 13),
+    reference: `JM${input.memberId}`,
+    description: input.purpose.replace(/_/g, " "),
   });
 
   await db.insert(pendingPayments).values({
     memberId: input.memberId,
     amount: decimal(input.amount),
     paymentType: input.purpose,
-    checkoutRequestId: response.CheckoutRequestID,
-    merchantRequestId: response.MerchantRequestID,
+    provider: provider.id,
+    checkoutRequestId: result.providerReference,
     phoneNumber: input.phone,
     loanId: input.loanId ?? null,
     status: "pending",
   });
 
-  return { checkoutRequestId: response.CheckoutRequestID, message: response.CustomerMessage };
+  return { reference: result.providerReference, message: result.message };
 }
 
-type CallbackItem = { Name: string; Value: string | number };
-
-export type StkCallback = {
-  Body?: {
-    stkCallback?: {
-      MerchantRequestID?: string;
-      CheckoutRequestID?: string;
-      ResultCode?: number;
-      ResultDesc?: string;
-      CallbackMetadata?: { Item?: CallbackItem[] };
-    };
-  };
-};
-
 /**
- * Idempotent callback: the same CheckoutRequestID delivered twice credits once.
- * The claim is an atomic UPDATE ... WHERE status = 'pending'.
+ * Provider-agnostic webhook handling. The adapter normalises the payload; this
+ * function owns the financial consequences and is idempotent.
  */
-export async function handleStkCallback(payload: StkCallback): Promise<{ handled: boolean; reason?: string }> {
-  const cb = payload.Body?.stkCallback;
-  if (!cb?.CheckoutRequestID) return { handled: false, reason: "malformed payload" };
+export async function handlePaymentWebhook(
+  providerId: string,
+  payload: unknown,
+): Promise<{ handled: boolean; reason?: string }> {
+  const provider = getProviderById(providerId);
+  if (!provider) return { handled: false, reason: `unknown provider ${providerId}` };
+
+  const event = provider.parseWebhook(payload);
+  if (!event) return { handled: false, reason: "unrecognised payload" };
 
   const rows = await db
     .select()
     .from(pendingPayments)
-    .where(eq(pendingPayments.checkoutRequestId, cb.CheckoutRequestID))
+    .where(eq(pendingPayments.checkoutRequestId, event.providerReference))
     .limit(1);
   const payment = rows[0];
-  if (!payment) return { handled: false, reason: "unknown checkout id" };
+  if (!payment) return { handled: false, reason: "unknown reference" };
   if (payment.status !== "pending") return { handled: false, reason: `already ${payment.status}` };
 
-  const items = new Map((cb.CallbackMetadata?.Item ?? []).map((i) => [i.Name, i.Value]));
-  const receipt = String(items.get("MpesaReceiptNumber") ?? "");
-  const amount = Number(items.get("Amount") ?? payment.amount);
-  const success = cb.ResultCode === 0;
-
-  if (!success) {
+  if (event.status === "failed") {
     await db
       .update(pendingPayments)
-      .set({ status: "failed", resultDesc: cb.ResultDesc ?? "Payment failed" })
+      .set({ status: "failed", resultDesc: event.message ?? "Payment failed" })
       .where(eq(pendingPayments.id, payment.id));
     return { handled: true, reason: "payment failed" };
   }
 
+  // Atomic claim: a duplicate webhook cannot credit twice.
   const claimed = await db
     .update(pendingPayments)
-    .set({ status: "completed", completedAt: new Date(), mpesaReceipt: receipt, resultDesc: cb.ResultDesc })
+    .set({
+      status: "completed",
+      completedAt: new Date(),
+      mpesaReceipt: event.receipt ?? null,
+      resultDesc: event.message ?? null,
+    })
     .where(sql`${pendingPayments.id} = ${payment.id} and ${pendingPayments.status} = 'pending'`)
     .returning({ id: pendingPayments.id });
 
@@ -103,37 +100,40 @@ export async function handleStkCallback(payload: StkCallback): Promise<{ handled
   const memberId = payment.memberId;
   if (!memberId) return { handled: true, reason: "no member on payment" };
 
+  const amount = event.amount ?? Number(payment.amount);
+
   try {
-    if (payment.paymentType === "normal_savings") {
-      await creditSavings({ memberId, amount, description: "M-PESA savings deposit", reference: receipt });
-    } else if (payment.paymentType === "table_banking") {
-      await creditShares({ memberId, amount, description: "M-PESA share purchase", reference: receipt });
-    } else if (payment.paymentType === "welfare") {
-      await creditWelfare({ memberId, amount, description: "M-PESA welfare contribution" });
-    } else if (payment.paymentType === "weekly") {
-      await payWeekly({ memberId, amount, reference: receipt });
-    } else if (payment.paymentType === "loan_repayment") {
-      if (!payment.loanId) throw new Error("repayment without a loan id");
-      await applyRepayment({
-        loanId: payment.loanId,
-        amount,
-        method: "mpesa",
-        reference: receipt,
-      });
+    const memberPurposes: PaymentPurpose[] = [
+      "normal_savings",
+      "welfare",
+      "table_banking",
+      "weekly",
+      "loan_repayment",
+    ];
+    if (!memberPurposes.includes(payment.paymentType as PaymentPurpose)) {
+      throw new Error(`Payment type ${payment.paymentType} is not handled by the member ledger`);
     }
+    await applyPaymentToLedger(
+      payment.paymentType as PaymentPurpose,
+      memberId,
+      amount,
+      event,
+      payment.loanId,
+    );
 
     const [member] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
     if (member) {
       await notify(
         { userType: "member", userId: member.id, name: member.name, email: member.email },
         "Payment received",
-        `We received KSh ${amount.toLocaleString("en-KE")} (${receipt}) for ${payment.paymentType.replace(/_/g, " ")}.`,
+        `We received KSh ${amount.toLocaleString("en-KE")}${
+          event.receipt ? ` (${event.receipt})` : ""
+        } for ${payment.paymentType.replace(/_/g, " ")}.`,
         "payment",
       );
     }
   } catch (error) {
-    // Money arrived but applying it failed: keep the row completed with a note
-    // so an admin can reconcile, rather than losing the receipt.
+    // Money arrived but applying failed: keep the receipt visible for an admin.
     await db
       .update(pendingPayments)
       .set({ resultDesc: `Credited failed: ${error instanceof Error ? error.message : "unknown"}` })
@@ -144,16 +144,45 @@ export async function handleStkCallback(payload: StkCallback): Promise<{ handled
   return { handled: true };
 }
 
-export async function paymentStatus(checkoutRequestId: string) {
+async function applyPaymentToLedger(
+  purpose: PaymentPurpose,
+  memberId: number,
+  amount: number,
+  event: PaymentEvent,
+  loanId: number | null,
+): Promise<void> {
+  const receipt = event.receipt ?? undefined;
+
+  switch (purpose) {
+    case "normal_savings":
+      await creditSavings({ memberId, amount, description: "Mobile money deposit", reference: receipt });
+      break;
+    case "table_banking":
+      await creditShares({ memberId, amount, description: "Mobile money share purchase", reference: receipt });
+      break;
+    case "welfare":
+      await creditWelfare({ memberId, amount, description: "Mobile money welfare contribution" });
+      break;
+    case "weekly":
+      await payWeekly({ memberId, amount, reference: receipt });
+      break;
+    case "loan_repayment":
+      if (!loanId) throw new Error("Repayment without a loan");
+      await applyRepayment({ loanId, amount, method: "mobile", reference: receipt });
+      break;
+  }
+}
+
+export async function paymentStatus(reference: string) {
   const rows = await db
     .select()
     .from(pendingPayments)
-    .where(eq(pendingPayments.checkoutRequestId, checkoutRequestId))
+    .where(eq(pendingPayments.checkoutRequestId, reference))
     .limit(1);
   return rows[0] ?? null;
 }
 
-/** Admin shortcut: record money received outside M-Pesa. */
+/** Office-bearer shortcut: record money received outside any gateway. */
 export async function recordManualPayment(input: {
   memberId: number;
   amount: number;
@@ -174,16 +203,10 @@ export async function recordManualPayment(input: {
     await payWeekly({ memberId: input.memberId, amount: input.amount, reference: ref });
   } else if (input.purpose === "loan_repayment") {
     if (!input.loanId) throw new Error("Choose the loan being repaid");
-    await applyRepayment({
-      loanId: input.loanId,
-      amount: input.amount,
-      method: "cash",
-      reference: ref,
-    });
+    await applyRepayment({ loanId: input.loanId, amount: input.amount, method: "cash", reference: ref });
   }
 }
 
-/** Loans a member can repay right now. */
 export async function repayableLoans(memberId: number) {
   return db
     .select()
@@ -191,5 +214,3 @@ export async function repayableLoans(memberId: number) {
     .where(sql`${loans.memberId} = ${memberId} and ${loans.status} in ('approved','active')`)
     .orderBy(loans.requestedAt);
 }
-
-export { env };

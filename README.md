@@ -17,6 +17,22 @@ fidelity is tracked in [`docs/INVENTORY.md`](docs/INVENTORY.md).
 
 Deployment target: Render web service (Node runtime) + Neon Postgres.
 
+## Payments are pluggable
+
+No page or service names a gateway. `src/lib/payments/types.ts` defines the
+contract, `src/lib/payments/providers/*` holds adapters, and `PAYMENT_PROVIDER`
+picks one at runtime. The shipped adapters are:
+
+| id | Behaviour |
+|---|---|
+| `manual` | No gateway: payments are recorded by an office bearer. Default. |
+| `daraja` | Safaricom STK Push + B2C, used only when that adapter is selected. |
+
+To switch (PayHero, Paystack, a bank API), add `providers/<id>.ts` implementing
+`PaymentProvider`, register it in `providers/index.ts`, and set
+`PAYMENT_PROVIDER`. Webhooks arrive at `/api/payments/webhook/<provider-id>` and
+the adapter translates its own payload; the ledger code never changes.
+
 ## Getting started
 
 ```bash
