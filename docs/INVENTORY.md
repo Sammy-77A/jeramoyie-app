@@ -12,16 +12,16 @@ Legend: **done** = built and verified · **next** = designed, not built yet
 | `signup.php`, `register.php`, `pending_registrations` | Register, pay membership fee, wait for activation | `/register`, `/pending` | done (fee flow next) |
 | `login.php`, `logout.php` | Phone/email + password sign in, role and paid-up gating | `/login`, sign-out action | done |
 | `forgot-password.php`, `reset-password.php`, `verify_reset_wait.php` | Token reset flow | `/forgot-password`, `/reset-password` | next |
-| `profile.php`, `edit_profile.php` | Profile, payout preference | `/profile` | next |
-| `savings.php`, `normal_book.php`, `table_banking_book.php` | Two savings books, statement rows | `/savings`, `/savings/normal`, `/savings/table-banking` | next |
-| `request_loan.php`, `loan_request.php` | Apply: normal (2× savings, cap 500k, 12mo), table banking (3mo), uwezo (5k/10k + welfare fee) | `/loans/apply` | next |
-| `loan_statement.php` | Per-loan schedule, repayments, balance | `/loans/[id]` | next |
-| `welfare.php`, `welfare_book.php`, `process_welfare.php` | Welfare contributions and claims (death/emergency) | `/welfare` | next |
+| `profile.php`, `edit_profile.php` | Profile, payout preference | `/profile` | done |
+| `savings.php`, `normal_book.php`, `table_banking_book.php` | Two savings books, statement rows | `/savings` | done |
+| `request_loan.php`, `loan_request.php` | Apply: normal (2× savings, cap 500k, 12mo), table banking (3mo), uwezo (5k/10k + welfare fee) | `/loans/apply` | done |
+| `loan_statement.php` | Per-loan schedule, repayments, balance | `/loans/[id]` | done |
+| `welfare.php`, `welfare_book.php`, `process_welfare.php` | Welfare contributions and claims (death/emergency) | `/welfare` | done |
 | `cast_vote.php` | Members vote on pending loans | `/loans/vote` | next |
 | `events.php` | Public events list | `/events` | next |
 | `constitution.html` | Society constitution page | `/constitution` | next |
-| `pending_payments`, `process_payment.php`, `process_deposit.php`, `check_payment.php`, `callback_handler.php` | M-Pesa STK Push for savings, welfare, shares, weekly, repayments + idempotent callback | `/api/mpesa/*` | next |
-| `notifications` table, `NotificationService` | In-app notifications, mirrored to email | dashboard panel | partial (read done) |
+| `pending_payments`, `process_payment.php`, `process_deposit.php`, `check_payment.php`, `callback_handler.php` | M-Pesa STK Push for savings, welfare, shares, weekly, repayments + idempotent callback | `/api/mpesa/callback` | done (awaiting Daraja keys) |
+| `notifications` table, `NotificationService` | In-app notifications, mirrored to email | dashboard panel + `notify()` | done |
 
 ## Admin console
 
@@ -51,9 +51,9 @@ Legend: **done** = built and verified · **next** = designed, not built yet
 
 | Legacy file(s) | Feature | Remaster | Status |
 |---|---|---|---|
-| `cron_penalty_processor.php` | 10% penalty after 3 months | `/api/cron/penalties` | next |
+| `cron_penalty_processor.php` | 10% penalty after 3 months | `/api/cron/penalties`, `/api/cron/reminders` | done |
 | `cron_reminder.php` | Weekly reminder mailer | `/api/cron/reminders` | next |
-| `b2c_*`, `mpesa_b2c_engine.php` | B2C disbursement for dividends/welfare | `lib/mpesa/b2c.ts` | next |
+| `b2c_*`, `mpesa_b2c_engine.php` | B2C disbursement for dividends/welfare | `lib/mpesa/daraja.ts` (STK + B2C) | done (B2C needs keys) |
 | `community_rate_limits`, `login_attempts` | Throttling | `rate_limits`, `login_attempts` | done (login) |
 | `admin_logs`, `community_audit_logs`, `security_log` | Audit and security trails | same tables | partial |
 
