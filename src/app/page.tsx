@@ -43,7 +43,7 @@ export default function HomePage() {
               href="/login"
               className="rounded-lg px-3 py-1.5 text-sm font-semibold text-brand-700 transition hover:bg-brand-50"
             >
-              Sign in
+              Member sign in
             </Link>
             <Link
               href="/register"
@@ -80,9 +80,9 @@ export default function HomePage() {
             </Link>
             <Link
               href="/community/login"
-              className="rounded-lg px-5 py-3 text-sm font-semibold text-brand-700 transition hover:underline"
+              className="rounded-lg border border-brand-200 px-5 py-3 text-sm font-semibold text-brand-700 transition hover:bg-brand-50"
             >
-              Community account →
+              Community sign in
             </Link>
           </div>
         </section>
