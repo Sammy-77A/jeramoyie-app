@@ -32,9 +32,9 @@ Legend: **done** = built and verified · **next** = designed, not built yet
 | `admin_loans.php` | Approve/reject, 2/3 vote threshold, Loan Chairperson instant approval | `/admin/loans` | done |
 | `admin_finance.php` | Record deposits, withdrawals, repayments | `/admin/finance` | done |
 | `admin_welfare.php` | Approve and pay welfare claims | `/admin/welfare` | done |
-| `admin_attendance.php`, `attendance`, `meeting_attendance` | Meeting registers, apologies | `/admin/attendance` | next |
+| `admin_attendance.php`, `attendance`, `meeting_attendance` | Meeting registers, apologies | `/admin/attendance` | done |
 | `admin_announcements.php` | Post announcements with priority | `/admin/announcements` | done |
-| `admin_sharing.php`, `sharing_normal_process.php`, `sharing_table_process.php` | Yearly dividend run, M-Pesa B2C payouts, reinvest option | `/admin/sharing` | done |
+| `admin_sharing.php`, `sharing_normal_process.php`, `sharing_table_process.php` | Yearly dividend run, M-Pesa B2C payouts, reinvest option | `/admin/sharing` (+ payout queue) | done |
 | `admin_audit_log.php`, `admin_logs` | Admin action audit trail | `/admin/audit` | done |
 | `meetings`, `meeting_minutes` | Meetings and minutes | `/admin/meetings` | next |
 
@@ -42,10 +42,10 @@ Legend: **done** = built and verified · **next** = designed, not built yet
 
 | Legacy file(s) | Feature | Remaster route | Status |
 |---|---|---|---|
-| `community/register.php`, `login.php`, `forgot-password.php` | Customer self-service accounts | `/community/*` | next |
-| `community/dashboard.php`, `savings.php`, `apply-loan.php`, `transactions.php` | Customer dashboard, deposits, loans, history | `/community` | next |
-| `community/download-statement.php` | PDF statement | `/community/statement` | next |
-| `community/admin/*` | Customers, products, loan approvals, reports, withdrawals | `/community/admin/*` | next |
+| `community/register.php`, `login.php`, `forgot-password.php` | Customer self-service accounts | `/community/*` | done |
+| `community/dashboard.php`, `savings.php`, `apply-loan.php`, `transactions.php` | Customer dashboard, deposits, loans, history | `/community` | done |
+| `community/download-statement.php` | PDF statement | `/community/statement` | done |
+| `community/admin/*` | Customers, products, loan approvals, reports, withdrawals | `/admin/community` | done |
 
 ## System
 

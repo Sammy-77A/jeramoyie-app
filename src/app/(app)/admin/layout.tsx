@@ -8,7 +8,9 @@ const TABS = [
   { href: "/admin/finance", label: "Finance" },
   { href: "/admin/welfare", label: "Welfare" },
   { href: "/admin/sharing", label: "Dividends" },
+  { href: "/admin/attendance", label: "Meetings" },
   { href: "/admin/announcements", label: "Announcements" },
+  { href: "/admin/community", label: "Community" },
   { href: "/admin/audit", label: "Audit log" },
 ];
 

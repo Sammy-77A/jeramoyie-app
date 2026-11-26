@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { dividendPreview, runDividends } from "@/lib/services/sharing";
+import { dividendPreview, pendingPayouts, runDividends } from "@/lib/services/sharing";
+import { sendDividendPayouts } from "@/lib/services/payouts";
+import { payoutsAvailable } from "@/lib/payments";
 import { logAdminAction } from "@/lib/services/audit";
 import { formatKes } from "@/lib/money";
 import { Card, Empty, PageHeader, Table, buttonClass } from "@/components/ui";
@@ -21,6 +23,19 @@ async function distribute(formData: FormData) {
   }
 }
 
+async function sendPayouts(formData: FormData) {
+  "use server";
+  const admin = await requireAdmin();
+  const year = Number(formData.get("year")) || new Date().getFullYear();
+  try {
+    const result = await sendDividendPayouts({ cycleYear: year });
+    await logAdminAction(admin.id, "Dividend payouts sent", `year=${year} sent=${result.sent} failed=${result.failed}`);
+    redirect(`/admin/sharing?ok=${encodeURIComponent(`${result.sent} sent, ${result.failed} failed, ${result.skipped} skipped`)}`);
+  } catch (error) {
+    redirect(`/admin/sharing?error=${encodeURIComponent(error instanceof Error ? error.message : "Payout failed")}`);
+  }
+}
+
 export default async function AdminSharingPage({
   searchParams,
 }: {
@@ -30,6 +45,7 @@ export default async function AdminSharingPage({
   const params = await searchParams;
   const year = Number(params.year) || new Date().getFullYear();
   const preview = await dividendPreview(year);
+  const queue = await pendingPayouts(year);
 
   return (
     <div className="space-y-6">
@@ -63,6 +79,29 @@ export default async function AdminSharingPage({
           </Table>
         )}
       </Card>
+
+      {queue.length > 0 ? (
+        <Card title="Pending payouts" subtitle={`${queue.length} members owed money by mobile transfer`}>
+          <Table head={["Member", "Amount", "Method"]}>
+            {queue.map((q) => (
+              <tr key={q.id}>
+                <td className="py-2 pr-4 text-gray-700">#{q.memberId}</td>
+                <td className="py-2 pr-4">{formatKes(q.amountPaid)}</td>
+                <td className="py-2 capitalize text-gray-600">{q.payoutMethod}</td>
+              </tr>
+            ))}
+          </Table>
+          <form action={sendPayouts} className="mt-4 flex items-center gap-3">
+            <input type="hidden" name="year" value={year} />
+            <button type="submit" className={buttonClass} disabled={!payoutsAvailable()}>
+              Send {queue.length} payout{queue.length === 1 ? "" : "s"}
+            </button>
+            {!payoutsAvailable() ? (
+              <span className="text-xs text-gray-500">Connect a payout provider, or pay cash and mark them settled.</span>
+            ) : null}
+          </form>
+        </Card>
+      ) : null}
 
       <Card title="Run distribution">
         {preview.alreadyRun ? (

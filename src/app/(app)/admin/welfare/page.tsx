@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { members, welfareRequests } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { decideWelfareRequest, markWelfarePaid, WELFARE_LABELS } from "@/lib/services/welfare";
+import { sendWelfarePayout } from "@/lib/services/payouts";
 import { logAdminAction } from "@/lib/services/audit";
 import { notify } from "@/lib/notify";
 import { formatKes } from "@/lib/money";
@@ -38,6 +39,13 @@ async function act(formData: FormData) {
         `${WELFARE_LABELS[request.requestType] ?? request.requestType} — ${formatKes(request.amountRequested)}.`,
         action === "approve" ? "approval" : "rejection",
       );
+    }
+  } else if (action === "pay-mpesa") {
+    try {
+      const result = await sendWelfarePayout({ requestId: id, adminId: admin.id });
+      await logAdminAction(admin.id, "Welfare paid by transfer", `request=${id} ref=${result.reference ?? "-"}`);
+    } catch (error) {
+      redirect(`/admin/welfare?error=${encodeURIComponent(error instanceof Error ? error.message : "Payout failed")}`);
     }
   } else if (action === "pay") {
     await markWelfarePaid({ id, adminId: admin.id, method: String(formData.get("method") ?? "cash") });
@@ -101,12 +109,21 @@ export default async function AdminWelfarePage({
                       </>
                     ) : null}
                     {request.status === "approved" ? (
+                      <>
                       <form action={act}>
                         <input type="hidden" name="id" value={request.id} />
                         <input type="hidden" name="action" value="pay" />
                         <input type="hidden" name="method" value="cash" />
                         <button className={buttonClass + " !px-3 !py-1 !text-xs"}>Mark paid</button>
                       </form>
+                      <form action={act}>
+                        <input type="hidden" name="id" value={request.id} />
+                        <input type="hidden" name="action" value="pay-mpesa" />
+                        <button className="rounded-lg border border-brand-200 px-3 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50">
+                          Pay by transfer
+                        </button>
+                      </form>
+                      </>
                     ) : null}
                   </div>
                 </td>
