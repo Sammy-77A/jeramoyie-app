@@ -1,0 +1,86 @@
+# Jeramoyie
+
+Member-owned savings and credit platform: savings books, loans, welfare, meetings
+and dividends — plus a separate community lending book for non-members.
+
+This is a remaster of the PHP application in `../jeramy1`. Feature-by-feature
+fidelity is tracked in [`docs/INVENTORY.md`](docs/INVENTORY.md).
+
+## Stack and why
+
+| Choice | Reason |
+|---|---|
+| **Next.js 16 (App Router) + TypeScript** | Server-rendered forms and server actions cover the old page-per-file model without an API layer; one language removes the "hand-built SQL string" class of bugs. |
+| **Postgres + Drizzle ORM** | The old schema lived in MySQL with three near-identical loan tables. Postgres gives real constraints and numeric money; Drizzle keeps queries typed and migrations reviewable. |
+| **Server-side sessions in Postgres** | No PHP session files, works across instances, and every guard (`requireMember`, `requireAdmin`) is enforced where the data is read. |
+| **Tailwind v4** | Same look-and-feel target as the old Bootstrap screens, without a second stylesheet to keep in sync. |
+
+Deployment target: Render web service (Node runtime) + Neon Postgres.
+
+## Getting started
+
+```bash
+npm install
+
+# local database: Postgres in WASM, exposed on 127.0.0.1:5433
+node scripts/dev-db.mjs            # keep this running in its own terminal
+
+cp .env.example .env.local         # then set SESSION_SECRET and DATABASE_URL
+npx drizzle-kit migrate
+node scripts/seed.mjs              # 1 chairperson + 2 members
+npm run dev
+```
+
+Seed accounts (password `Password123`):
+
+| Phone | Who | Notes |
+|---|---|---|
+| `254700000001` | Grace Wanjiru | Chairperson, admin console |
+| `254700000002` | Peter Otieno | Member with savings, shares, an active loan |
+| `254700000003` | Amina Yusuf | Registered but unpaid (sees `/pending`) |
+
+Against Neon, set `DATABASE_URL` to the pooled connection string and run the
+same `drizzle-kit migrate`.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Next dev server |
+| `npm run build` | Production build |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run db:generate` | Generate SQL from schema changes |
+| `npm run db:migrate` | Apply migrations |
+| `node scripts/dev-db.mjs` | Local PGlite Postgres on 5433 |
+| `node scripts/reset-dev.mjs` | Truncate dev data |
+| `node scripts/seed.mjs` | Seed demo members and money |
+
+## Business rules carried over
+
+- Normal loan: **2× normal savings**, capped at **KSh 500,000**, due in 12 months.
+- Uwezo loan: fixed tiers of **KSh 5,000 / 10,000**, requiring a **1,000 / 2,000**
+  welfare contribution, due in 3 months.
+- Table banking loan: due in 3 months.
+- Approval: **2/3 of native paid-up members** must vote approve for automatic
+  approval; the **Loan Chairperson** may approve instantly.
+- Penalties: **10%** accrues after 3 months on active loans.
+- Dividends: distributed in proportion to `savings + paid weekly contributions`,
+  paid by M-Pesa B2C, cash or reinvested into savings.
+- Registration is only useful once the membership fee is received.
+
+## Layout
+
+```
+src/
+  app/
+    (auth)/            login, register
+    (app)/             member area: dashboard, savings, loans, welfare, profile
+    api/               M-Pesa callbacks, cron endpoints
+    community/         customer portal and its admin console
+  components/          app shell and UI pieces
+  db/
+    schema/            enums, identity, finance, meetings, community
+  lib/                 auth, session, validation, money, rate limiting, finance summary
+scripts/               dev database, seed, reset
+drizzle/               generated SQL migrations
+```

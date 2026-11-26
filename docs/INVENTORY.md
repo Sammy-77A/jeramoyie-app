@@ -1,0 +1,69 @@
+# Jeramoyie — feature inventory
+
+Everything the legacy PHP application did, mapped to the remaster. This is the
+checklist that keeps "nothing is lost" honest.
+
+Legend: **done** = built and verified · **next** = designed, not built yet
+
+## Member portal
+
+| Legacy file(s) | Feature | Remaster route | Status |
+|---|---|---|---|
+| `signup.php`, `register.php`, `pending_registrations` | Register, pay membership fee, wait for activation | `/register`, `/pending` | done (fee flow next) |
+| `login.php`, `logout.php` | Phone/email + password sign in, role and paid-up gating | `/login`, sign-out action | done |
+| `forgot-password.php`, `reset-password.php`, `verify_reset_wait.php` | Token reset flow | `/forgot-password`, `/reset-password` | next |
+| `profile.php`, `edit_profile.php` | Profile, payout preference | `/profile` | next |
+| `savings.php`, `normal_book.php`, `table_banking_book.php` | Two savings books, statement rows | `/savings`, `/savings/normal`, `/savings/table-banking` | next |
+| `request_loan.php`, `loan_request.php` | Apply: normal (2× savings, cap 500k, 12mo), table banking (3mo), uwezo (5k/10k + welfare fee) | `/loans/apply` | next |
+| `loan_statement.php` | Per-loan schedule, repayments, balance | `/loans/[id]` | next |
+| `welfare.php`, `welfare_book.php`, `process_welfare.php` | Welfare contributions and claims (death/emergency) | `/welfare` | next |
+| `cast_vote.php` | Members vote on pending loans | `/loans/vote` | next |
+| `events.php` | Public events list | `/events` | next |
+| `constitution.html` | Society constitution page | `/constitution` | next |
+| `pending_payments`, `process_payment.php`, `process_deposit.php`, `check_payment.php`, `callback_handler.php` | M-Pesa STK Push for savings, welfare, shares, weekly, repayments + idempotent callback | `/api/mpesa/*` | next |
+| `notifications` table, `NotificationService` | In-app notifications, mirrored to email | dashboard panel | partial (read done) |
+
+## Admin console
+
+| Legacy file(s) | Feature | Remaster route | Status |
+|---|---|---|---|
+| `admin_dashboard.php` | Group totals, membership, arrears | `/admin` | next |
+| `admin_members.php`, `admin_member_profile.php` | Member list, edit member, mark paid | `/admin/members` | next |
+| `admin_loans.php` | Approve/reject, 2/3 vote threshold, Loan Chairperson instant approval | `/admin/loans` | next |
+| `admin_finance.php` | Record deposits, withdrawals, repayments | `/admin/finance` | next |
+| `admin_welfare.php` | Approve and pay welfare claims | `/admin/welfare` | next |
+| `admin_attendance.php`, `attendance`, `meeting_attendance` | Meeting registers, apologies | `/admin/attendance` | next |
+| `admin_announcements.php` | Post announcements with priority | `/admin/announcements` | next |
+| `admin_sharing.php`, `sharing_normal_process.php`, `sharing_table_process.php` | Yearly dividend run, M-Pesa B2C payouts, reinvest option | `/admin/sharing` | next |
+| `admin_audit_log.php`, `admin_logs` | Admin action audit trail | `/admin/audit` | next |
+| `meetings`, `meeting_minutes` | Meetings and minutes | `/admin/meetings` | next |
+
+## Community credit book
+
+| Legacy file(s) | Feature | Remaster route | Status |
+|---|---|---|---|
+| `community/register.php`, `login.php`, `forgot-password.php` | Customer self-service accounts | `/community/*` | next |
+| `community/dashboard.php`, `savings.php`, `apply-loan.php`, `transactions.php` | Customer dashboard, deposits, loans, history | `/community` | next |
+| `community/download-statement.php` | PDF statement | `/community/statement` | next |
+| `community/admin/*` | Customers, products, loan approvals, reports, withdrawals | `/community/admin/*` | next |
+
+## System
+
+| Legacy file(s) | Feature | Remaster | Status |
+|---|---|---|---|
+| `cron_penalty_processor.php` | 10% penalty after 3 months | `/api/cron/penalties` | next |
+| `cron_reminder.php` | Weekly reminder mailer | `/api/cron/reminders` | next |
+| `b2c_*`, `mpesa_b2c_engine.php` | B2C disbursement for dividends/welfare | `lib/mpesa/b2c.ts` | next |
+| `community_rate_limits`, `login_attempts` | Throttling | `rate_limits`, `login_attempts` | done (login) |
+| `admin_logs`, `community_audit_logs`, `security_log` | Audit and security trails | same tables | partial |
+
+## Deliberate corrections to legacy behaviour
+
+1. **One loans table** instead of `normal_loans` / `table_banking_loans` / `uwezo_loans`. The old code built table names by string concatenation and repeated approval/repayment logic three times; repayments only ever updated the normal book.
+2. **Repayments carry `loan_id`.** Previously a repayment recorded `loan_type` only (and sometimes not even that), so balances drifted.
+3. **Penalties apply to every product** — the cron skipped uwezo unless the row also existed in the normal table.
+4. **Phones are normalised** to `2547XXXXXXXX` on write, killing duplicate accounts.
+5. **Money is `numeric(14,2)`**, never floats.
+6. **Views replaced by queries** (`getMemberSummary`) so balances cannot disagree with the tables.
+7. **Sessions are server-side rows**, not PHP session files, and logins are rate limited.
+8. **Registration is idempotent**: retrying STK Push reuses the pending row instead of creating duplicates.
