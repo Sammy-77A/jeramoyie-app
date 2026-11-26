@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireMember } from "@/lib/auth";
+import { signOutAction } from "@/app/(app)/actions";
 
 export const metadata = { title: "Membership pending" };
 
@@ -23,21 +24,40 @@ export default async function PendingPage() {
 
   return (
     <div className="mx-auto max-w-md py-16">
-      <h1 className="text-xl font-bold text-gray-900">Finish your registration</h1>
+      <h1 className="text-xl font-bold text-gray-900">Your membership is not active yet</h1>
       <p className="mt-2 text-sm text-gray-600">
-        Welcome, {member.name.split(" ")[0]}. Your account exists but the registration fee has not been
-        confirmed yet.
+        You are signed in as <span className="font-medium text-gray-900">{member.name}</span> ({member.phone}).
       </p>
+
       <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        <p className="font-semibold">Next step</p>
+        <p className="font-semibold">One step left</p>
         <p className="mt-1">
-          Pay the membership fee with M-Pesa, or speak to the treasurer if you already paid at a meeting.
-          Your savings and loan pages unlock as soon as the office marks it received.
+          The registration fee has not been recorded for this account, so savings, loans and welfare stay
+          locked. Pay at the meeting, or ask an office bearer to mark it received under
+          <span className="font-medium"> Admin → Members</span>.
         </p>
       </div>
-      <Link href="/" className="mt-6 inline-block text-sm font-medium text-brand-700 hover:underline">
-        Back to home
-      </Link>
+
+      <div className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
+        <p className="text-sm font-semibold text-gray-900">Already an office bearer?</p>
+        <p className="mt-1 text-sm text-gray-600">
+          If you registered a second account by mistake, sign out and use your office account instead —
+          you can then mark this one paid.
+        </p>
+        <form action={signOutAction} className="mt-3">
+          <button
+            type="submit"
+            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 transition hover:border-brand-500 hover:text-brand-700"
+          >
+            Sign out
+          </button>
+        </form>
+      </div>
+
+      <p className="mt-6 text-xs text-gray-500">
+        Signed in with the wrong number? Sign out and use{" "}
+        <Link href="/login" className="font-medium text-brand-700 hover:underline">another account</Link>.
+      </p>
     </div>
   );
 }
