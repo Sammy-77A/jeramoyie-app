@@ -12,8 +12,12 @@ if (!connectionString) {
  * `prepare: false` keeps the driver compatible with Neon's pooled (pgbouncer)
  * endpoint, and `max` stays small because Render's free instance is one process.
  */
+const isLocal = /(^|\/\/)(localhost|127\.0\.0\.1)/.test(connectionString);
+
 const client = postgres(connectionString, {
   prepare: false,
+  // Neon's pooler requires TLS; the local PGlite server does not speak it.
+  ssl: isLocal ? false : "require",
   max: 5,
   idle_timeout: 20,
   onnotice: () => {},

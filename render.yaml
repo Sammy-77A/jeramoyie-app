@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: jeramoyie
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Set these in the dashboard (sync: false keeps them out of git):
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: MPESA_ENV
+        value: sandbox
+      - key: MPESA_CONSUMER_KEY
+        sync: false
+      - key: MPESA_CONSUMER_SECRET
+        sync: false
+      - key: MPESA_SHORTCODE
+        sync: false
+      - key: MPESA_PASSKEY
+        sync: false
+      - key: MPESA_CALLBACK_URL
+        sync: false
+      - key: MPESA_REG_FEE
+        value: "200"
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: "Jeramoyie <no-reply@jeramoyie.co.ke>"
+      - key: CRON_SECRET
+        sync: false

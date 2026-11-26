@@ -1,6 +1,7 @@
 import postgres from "postgres";
 const url = process.env.DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5433/postgres";
-const sql = postgres(url, { prepare: false, ssl: false, max: 1 });
+const isLocal = /(^|\/\/)(localhost|127\.0\.0\.1)/.test(url);
+const sql = postgres(url, { prepare: false, ssl: isLocal ? false : "require", max: 1 });
 try {
   const tables = await sql`select table_name from information_schema.tables where table_schema='public' and table_type='BASE TABLE' order by 1`;
   console.log("tables:", tables.length);

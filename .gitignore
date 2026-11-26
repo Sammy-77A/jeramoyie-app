@@ -7,3 +7,5 @@ out
 *.log
 .DS_Store
 .pglite-data
+.env.neon
+.env.production
