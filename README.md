@@ -26,12 +26,31 @@ picks one at runtime. The shipped adapters are:
 | id | Behaviour |
 |---|---|
 | `manual` | No gateway: payments are recorded by an office bearer. Default. |
+| `payhero` | M-Pesa collections through PayHero (STK Push + status query + callback). |
 | `daraja` | Safaricom STK Push + B2C, used only when that adapter is selected. |
 
-To switch (PayHero, Paystack, a bank API), add `providers/<id>.ts` implementing
+To switch (Paystack, a bank API), add `providers/<id>.ts` implementing
 `PaymentProvider`, register it in `providers/index.ts`, and set
 `PAYMENT_PROVIDER`. Webhooks arrive at `/api/payments/webhook/<provider-id>` and
 the adapter translates its own payload; the ledger code never changes.
+
+### PayHero
+
+Set three variables and the member pages start offering "Pay with M-Pesa":
+
+| Variable | Where to get it |
+|---|---|
+| `PAYMENT_PROVIDER` | `payhero` |
+| `PAYHERO_AUTH_TOKEN` | PayHero dashboard → API Keys (the Basic token, pasted as-is) |
+| `PAYHERO_CHANNEL_ID` | The numeric id of the M-Pesa channel you collect on |
+
+The adapter posts to `https://backend.payhero.co.ke/api/v2/payments`, stores the
+returned `CheckoutRequestID` on the payment row, and reconciles the callback
+(`response.CheckoutRequestID` → receipt, amount, result). When
+`PAYMENT_WEBHOOK_SECRET` is set, the callback URL it registers carries
+`?key=<secret>`; the shared webhook route enforces it. Payouts (dividends,
+welfare) stay manual until a PayHero payout adapter is added — the UI says so
+instead of failing.
 
 ## Getting started
 

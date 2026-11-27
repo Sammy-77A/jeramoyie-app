@@ -10,7 +10,11 @@ const schema = z.object({
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 chars"),
 
   /** Active payment adapter id. Add it to the providers registry when adding one. */
-  PAYMENT_PROVIDER: z.enum(["daraja", "manual"]).default("manual"),
+  PAYMENT_PROVIDER: z.enum(["payhero", "daraja", "manual"]).default("manual"),
+
+  /** PayHero: the Basic token from the dashboard plus the channel it collects on. */
+  PAYHERO_AUTH_TOKEN: z.string().optional(),
+  PAYHERO_CHANNEL_ID: z.string().optional(),
 
   MPESA_ENV: z.enum(["sandbox", "production"]).default("sandbox"),
   MPESA_CONSUMER_KEY: z.string().optional(),

@@ -2,6 +2,7 @@ import "server-only";
 import type { PaymentProvider } from "../types";
 import { darajaProvider } from "./daraja";
 import { manualProvider } from "./manual";
+import { payheroProvider } from "./payhero";
 
 /**
  * Registry of available adapters. Adding a gateway means adding its module and
@@ -10,4 +11,5 @@ import { manualProvider } from "./manual";
 export const providers: Record<string, PaymentProvider> = {
   [manualProvider.id]: manualProvider,
   [darajaProvider.id]: darajaProvider,
+  [payheroProvider.id]: payheroProvider,
 };
