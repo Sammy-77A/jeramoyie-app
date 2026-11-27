@@ -16,8 +16,8 @@ import { PaymentProviderError } from "../types";
  *   GET  /api/v2/transaction-status reconcile by reference or M-Pesa code
  *   callback body                 { response: { CheckoutRequestID, ResultCode, ... } }
  *
- * Auth is a single Basic token minted in the PayHero dashboard (API Keys),
- * not a channel/key pair, so PAYHERO_AUTH_TOKEN is used verbatim.
+ * Auth is HTTP Basic. PayHero issues an API username/password pair (used here
+ * as base64(user:pass)); a pre-minted dashboard token is also accepted.
  */
 const BASE = "https://backend.payhero.co.ke/api/v2";
 
@@ -30,7 +30,9 @@ function callbackUrl(): string {
 }
 
 function configured(): boolean {
-  return Boolean(env.PAYHERO_AUTH_TOKEN && env.PAYHERO_CHANNEL_ID);
+  const hasToken = Boolean(env.PAYHERO_AUTH_TOKEN);
+  const hasPair = Boolean(env.PAYHERO_API_USERNAME && env.PAYHERO_API_PASSWORD);
+  return Boolean((hasToken || hasPair) && env.PAYHERO_CHANNEL_ID);
 }
 
 /** PayHero documents local numbers (07XXXXXXXX); our records hold 254XXXXXXXXX. */
@@ -42,8 +44,15 @@ function localPhone(value: string): string {
 }
 
 function authHeader(): string {
+  // Preferred: the API username/password pair from the dashboard (Basic auth).
+  if (env.PAYHERO_API_USERNAME && env.PAYHERO_API_PASSWORD) {
+    const pair = `${env.PAYHERO_API_USERNAME}:${env.PAYHERO_API_PASSWORD}`;
+    return `Basic ${Buffer.from(pair).toString("base64")}`;
+  }
+
   const token = env.PAYHERO_AUTH_TOKEN ?? "";
-  // The dashboard token is already base64; tolerate a pasted channel:key pair.
+  if (!token) throw new PaymentProviderError("PayHero credentials are missing", "payhero");
+  // Tolerate a pasted "username:password" pair in the token field too.
   return token.includes(":") ? `Basic ${Buffer.from(token).toString("base64")}` : `Basic ${token}`;
 }
 

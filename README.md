@@ -41,8 +41,12 @@ Set three variables and the member pages start offering "Pay with M-Pesa":
 | Variable | Where to get it |
 |---|---|
 | `PAYMENT_PROVIDER` | `payhero` |
-| `PAYHERO_AUTH_TOKEN` | PayHero dashboard → API Keys (the Basic token, pasted as-is) |
+| `PAYHERO_API_USERNAME` | PayHero dashboard → API Keys, the key's username |
+| `PAYHERO_API_PASSWORD` | The same key's password |
 | `PAYHERO_CHANNEL_ID` | The numeric id of the M-Pesa channel you collect on |
+
+`PAYHERO_AUTH_TOKEN` is accepted instead of the pair when PayHero hands you a
+single pre-minted Basic token.
 
 The adapter posts to `https://backend.payhero.co.ke/api/v2/payments`, stores the
 returned `CheckoutRequestID` on the payment row, and reconciles the callback

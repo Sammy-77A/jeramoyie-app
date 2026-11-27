@@ -12,7 +12,9 @@ const schema = z.object({
   /** Active payment adapter id. Add it to the providers registry when adding one. */
   PAYMENT_PROVIDER: z.enum(["payhero", "daraja", "manual"]).default("manual"),
 
-  /** PayHero: the Basic token from the dashboard plus the channel it collects on. */
+  /** PayHero: API username/password pair (Basic auth) and the collection channel. */
+  PAYHERO_API_USERNAME: z.string().optional(),
+  PAYHERO_API_PASSWORD: z.string().optional(),
   PAYHERO_AUTH_TOKEN: z.string().optional(),
   PAYHERO_CHANNEL_ID: z.string().optional(),
 
