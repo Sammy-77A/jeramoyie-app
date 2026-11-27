@@ -8,6 +8,7 @@ const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/savings", label: "Savings" },
   { href: "/loans", label: "Loans" },
+  { href: "/loans/vote", label: "Vote" },
   { href: "/welfare", label: "Welfare" },
   { href: "/profile", label: "Profile" },
 ];
@@ -23,13 +24,18 @@ function initials(name: string): string {
 
 export function AppShell({
   member,
+  voteCount = 0,
   children,
 }: {
   member: { name: string; role: string; isAdmin: boolean };
+  voteCount?: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) =>
+    href === "/loans"
+      ? pathname === "/loans" || (pathname.startsWith("/loans/") && pathname !== "/loans/vote")
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -59,6 +65,11 @@ export function AppShell({
                 }`}
               >
                 {item.label}
+                {item.href === "/loans/vote" && voteCount > 0 ? (
+                  <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center bg-accent-600 px-1 text-[0.6rem] font-semibold text-white">
+                    {voteCount}
+                  </span>
+                ) : null}
               </Link>
             ))}
             {member.isAdmin ? (

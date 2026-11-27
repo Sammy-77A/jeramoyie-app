@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { loanVotes, loans, members, tableBankingShares } from "@/db/schema";
 import { decimal } from "@/lib/money";
 import { getMemberSummary, normalLoanLimit, UWEZO_TIERS } from "@/lib/finance-summary";
+import { notify } from "@/lib/notify";
 import type { Member } from "@/lib/auth";
 
 export type LoanType = "normal" | "table_banking" | "uwezo";
@@ -99,19 +100,34 @@ export async function getLoanForMember(loanId: number, memberId: number) {
   return loan;
 }
 
+export type Voter = Pick<Member, "id" | "name" | "role" | "isAdmin" | "paid" | "isNative">;
+
+/**
+ * Record a vote on a pending loan. Office bearers vote from the admin console;
+ * members reach the same code through /loans/vote.
+ *
+ * Rules carried over from the legacy app: approval needs two thirds of native
+ * paid-up members, a rejection closes the loan only once that same bar is met,
+ * and the Loan Chairperson may approve outright. One vote per member per loan.
+ */
 export async function castDecision(input: {
   loanId: number;
-  admin: Pick<Member, "id" | "role" | "isAdmin">;
+  admin: Voter;
   vote: "approve" | "reject";
   comment?: string;
 }): Promise<{ status: string; approved: boolean; votes: number; threshold: number }> {
   const { loanId, admin, vote } = input;
-  if (!admin.isAdmin) throw new Error("Only office bearers can decide on loans");
 
   const rows = await db.select().from(loans).where(eq(loans.id, loanId)).limit(1);
   const loan = rows[0];
   if (!loan) throw new Error("Loan not found");
   if (loan.status !== "pending") throw new Error(`This loan is already ${loan.status}`);
+
+  if (!admin.isAdmin) {
+    if (!admin.paid) throw new Error("Only paid-up members can vote on loans");
+    if (!admin.isNative) throw new Error("Only native members vote on group loans");
+    if (loan.memberId === admin.id) throw new Error("You cannot vote on your own application");
+  }
 
   // The Loan Chairperson can approve outright; everyone else votes.
   if (vote === "approve" && admin.role === "Loan Chairperson") {
@@ -119,6 +135,7 @@ export async function castDecision(input: {
       .update(loans)
       .set({ status: "approved", approvedBy: admin.id, approvalDate: new Date(), updatedAt: new Date() })
       .where(eq(loans.id, loanId));
+    await notifyApplicant(loan.id, loan.memberId, loan.type, loan.amount);
     return { status: "approved", approved: true, votes: 1, threshold: 1 };
   }
 
@@ -131,29 +148,90 @@ export async function castDecision(input: {
     });
 
   const threshold = await approvalThreshold();
-  const approvals = await db
-    .select({ count: sql<number>`count(*)::int` })
+  const tally = await db
+    .select({
+      approve: sql<number>`sum(case when ${loanVotes.vote} = 'approve' then 1 else 0 end)::int`,
+      reject: sql<number>`sum(case when ${loanVotes.vote} = 'reject' then 1 else 0 end)::int`,
+    })
     .from(loanVotes)
-    .where(and(eq(loanVotes.loanId, loanId), eq(loanVotes.vote, "approve")));
-  const votes = approvals[0]?.count ?? 0;
+    .where(eq(loanVotes.loanId, loanId));
 
-  if (vote === "reject") {
+  const approvals = tally[0]?.approve ?? 0;
+  const rejections = tally[0]?.reject ?? 0;
+
+  // One objection must not kill an application the group has not decided on.
+  if (vote === "reject" && rejections >= threshold) {
     await db
       .update(loans)
       .set({ status: "rejected", rejectionReason: input.comment?.trim() || "Rejected by vote", updatedAt: new Date() })
       .where(eq(loans.id, loanId));
-    return { status: "rejected", approved: false, votes, threshold };
+    return { status: "rejected", approved: false, votes: approvals, threshold };
   }
 
-  if (votes >= threshold) {
+  if (approvals >= threshold) {
     await db
       .update(loans)
       .set({ status: "approved", approvalDate: new Date(), updatedAt: new Date() })
       .where(eq(loans.id, loanId));
-    return { status: "approved", approved: true, votes, threshold };
+    await notifyApplicant(loan.id, loan.memberId, loan.type, loan.amount);
+    return { status: "approved", approved: true, votes: approvals, threshold };
   }
 
-  return { status: "pending", approved: false, votes, threshold };
+  return { status: "pending", approved: false, votes: approvals, threshold };
+}
+
+async function notifyApplicant(loanId: number, memberId: number, type: string, amount: string) {
+  const [applicant] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+  if (!applicant) return;
+  await notify(
+    { userType: "member", userId: applicant.id, name: applicant.name, email: applicant.email },
+    "Loan approved",
+    `Your ${LOAN_LABELS[type as LoanType] ?? type} of KSh ${Number(amount).toLocaleString("en-KE", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })} has been approved by the group.`,
+    "approval",
+  ).catch((error) => console.error("loan approval notification failed", loanId, error));
+}
+
+/** Pending applications this member may vote on, with the running tally. */
+export async function loansAwaitingVote(memberId: number) {
+  return db
+    .select({
+      loan: loans,
+      applicantName: members.name,
+      myVote: loanVotes.vote,
+      approve: sql<number>`(
+        select count(*)::int from loan_votes v
+        where v.loan_id = ${loans.id} and v.vote = 'approve'
+      )`,
+      reject: sql<number>`(
+        select count(*)::int from loan_votes v
+        where v.loan_id = ${loans.id} and v.vote = 'reject'
+      )`,
+    })
+    .from(loans)
+    .innerJoin(members, eq(members.id, loans.memberId))
+    .leftJoin(loanVotes, and(eq(loanVotes.loanId, loans.id), eq(loanVotes.voterId, memberId)))
+    .where(and(eq(loans.status, "pending"), sql`${loans.memberId} <> ${memberId}`))
+    .orderBy(loans.requestedAt);
+}
+
+/** Applications still waiting for this member's vote (drives the nav badge). */
+export async function voteQueueCount(member: Pick<Member, "id" | "paid" | "isNative">): Promise<number> {
+  if (!member.paid || !member.isNative) return 0;
+  const rows = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(loans)
+    .leftJoin(loanVotes, and(eq(loanVotes.loanId, loans.id), eq(loanVotes.voterId, member.id)))
+    .where(
+      and(
+        eq(loans.status, "pending"),
+        sql`${loans.memberId} <> ${member.id}`,
+        sql`${loanVotes.id} is null`,
+      ),
+    );
+  return rows[0]?.count ?? 0;
 }
 
 export async function disburseLoan(loanId: number, adminId: number): Promise<void> {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requirePaidMember } from "@/lib/auth";
 import { getMemberSummary, normalLoanLimit } from "@/lib/finance-summary";
-import { listLoansForMember, loanVoteCounts } from "@/lib/services/loans";
+import { listLoansForMember, loanVoteCounts, voteQueueCount } from "@/lib/services/loans";
 import { initiateCollection, repayableLoans } from "@/lib/services/payments";
 import { amountSchema, formToObject } from "@/lib/validation";
 import { collectionsAvailable } from "@/lib/payments";
@@ -41,6 +41,7 @@ export default async function LoansPage({
   const loans = await listLoansForMember(member.id);
   const votes = await loanVoteCounts(loans.map((l) => l.id));
   const active = await repayableLoans(member.id);
+  const awaitingVote = await voteQueueCount(member);
   const totalRepaid = loans.reduce((sum, loan) => sum + Number(loan.amountRepaid ?? 0), 0);
   const dueLoans = loans
     .filter((loan) => loan.status === "active" && loan.dueOn)
@@ -67,6 +68,22 @@ export default async function LoansPage({
         <Alert tone="success">
           Application submitted. It needs {params.applied} approvals from the committee.
         </Alert>
+      ) : null}
+
+      {awaitingVote > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-4 border border-line border-l-[3px] border-l-accent-600 bg-surface px-5 py-4">
+          <div>
+            <p className="text-sm font-semibold text-ink">
+              {awaitingVote} loan application{awaitingVote === 1 ? "" : "s"} need{awaitingVote === 1 ? "s" : ""} your vote
+            </p>
+            <p className="mt-1 text-xs text-body">
+              Two thirds of paid-up native members must approve before the office can disburse.
+            </p>
+          </div>
+          <Link href="/loans/vote" className={buttonClass}>
+            Vote now
+          </Link>
+        </div>
       ) : null}
 
       <div className="grid gap-5 sm:grid-cols-3">
