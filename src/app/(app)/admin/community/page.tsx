@@ -13,7 +13,7 @@ import {
 import { logAdminAction } from "@/lib/services/audit";
 import { amountSchema, formToObject } from "@/lib/validation";
 import { formatKes } from "@/lib/money";
-import { Card, Empty, PageHeader, Status, Table, buttonClass, inputClass, labelClass } from "@/components/ui";
+import { Alert, buttonClass, Card, Empty, inputClass, labelClass, PageHeader, Status, Table } from "@/components/ui";
 
 export const metadata = { title: "Community book" };
 
@@ -97,10 +97,10 @@ export default async function AdminCommunityPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Community book" subtitle="Customers, products and approvals outside the SHG." />
+      <PageHeader compact title="Community book" subtitle="Customers, products and approvals outside the SHG." />
 
-      {params.error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{params.error}</p> : null}
-      {params.ok ? <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">Saved.</p> : null}
+      {params.error ? <Alert tone="error">{params.error}</Alert> : null}
+      {params.ok ? <Alert tone="success">Saved.</Alert> : null}
 
       <div className="grid gap-3 sm:grid-cols-4">
         <Card title="Customers"><p className="text-xl font-bold">{totals.customers}</p></Card>
@@ -141,7 +141,7 @@ export default async function AdminCommunityPage({
           </div>
           <div className="flex items-center gap-2 sm:col-span-2">
             <input id="requiresApproval" name="requiresApproval" type="checkbox" defaultChecked />
-            <label htmlFor="requiresApproval" className="text-sm text-gray-700">Requires office approval</label>
+            <label htmlFor="requiresApproval" className="text-sm text-body">Requires office approval</label>
           </div>
           <div className="sm:col-span-3">
             <button type="submit" className={buttonClass}>Create product</button>
@@ -156,11 +156,11 @@ export default async function AdminCommunityPage({
           <Table head={["Product", "Type", "Range", "Interest", "Duration", "Active"]}>
             {products.map((p) => (
               <tr key={p.id}>
-                <td className="py-2 pr-4 font-medium text-gray-900">{p.productName}</td>
-                <td className="py-2 pr-4 capitalize text-gray-700">{p.productType.replace("_", " ")}</td>
-                <td className="py-2 pr-4 text-gray-600">{formatKes(p.minimumAmount)} – {formatKes(p.maximumAmount)}</td>
-                <td className="py-2 pr-4 text-gray-600">{Number(p.interestRate)}%</td>
-                <td className="py-2 pr-4 text-gray-600">{p.durationInMonths} mo</td>
+                <td className="py-2 pr-4 font-medium text-ink">{p.productName}</td>
+                <td className="py-2 pr-4 capitalize text-body">{p.productType.replace("_", " ")}</td>
+                <td className="py-2 pr-4 text-body">{formatKes(p.minimumAmount)} – {formatKes(p.maximumAmount)}</td>
+                <td className="py-2 pr-4 text-body">{Number(p.interestRate)}%</td>
+                <td className="py-2 pr-4 text-body">{p.durationInMonths} mo</td>
                 <td className="py-2">{p.isActive ? "Yes" : "No"}</td>
               </tr>
             ))}
@@ -175,10 +175,10 @@ export default async function AdminCommunityPage({
           <Table head={["Customer", "Product", "Amount", "Repayable", "Status", "Action"]}>
             {loans.map(({ loan, name, product }) => (
               <tr key={loan.id}>
-                <td className="py-2 pr-4 text-gray-700">{name ?? "—"}</td>
-                <td className="py-2 pr-4 text-gray-700">{product ?? "—"}</td>
+                <td className="py-2 pr-4 text-body">{name ?? "—"}</td>
+                <td className="py-2 pr-4 text-body">{product ?? "—"}</td>
                 <td className="py-2 pr-4">{formatKes(loan.amount)}</td>
-                <td className="py-2 pr-4 text-gray-600">{formatKes(loan.totalRepayable)}</td>
+                <td className="py-2 pr-4 text-body">{formatKes(loan.totalRepayable)}</td>
                 <td className="py-2 pr-4"><Status value={loan.status} /></td>
                 <td className="py-2">
                   {loan.status === "pending" ? (
@@ -191,7 +191,7 @@ export default async function AdminCommunityPage({
                       <form action={decideLoanAction}>
                         <input type="hidden" name="loanId" value={loan.id} />
                         <input type="hidden" name="action" value="reject" />
-                        <button className="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">
+                        <button className="border border-accent-200 bg-surface px-3 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-accent-600 transition hover:bg-accent-50">
                           Reject
                         </button>
                       </form>
@@ -211,9 +211,9 @@ export default async function AdminCommunityPage({
           <Table head={["Customer", "Amount", "Requested", "Action"]}>
             {withdrawals.map((w) => (
               <tr key={w.request.id}>
-                <td className="py-2 pr-4 text-gray-700">{w.name ?? "—"}</td>
+                <td className="py-2 pr-4 text-body">{w.name ?? "—"}</td>
                 <td className="py-2 pr-4">{formatKes(w.request.amount)}</td>
-                <td className="py-2 pr-4 text-gray-600">{new Date(w.request.createdAt).toLocaleDateString("en-KE")}</td>
+                <td className="py-2 pr-4 text-body">{new Date(w.request.createdAt).toLocaleDateString("en-KE")}</td>
                 <td className="py-2">
                   <div className="flex justify-end gap-2">
                     <form action={decideWithdrawalAction}>
@@ -224,7 +224,7 @@ export default async function AdminCommunityPage({
                     <form action={decideWithdrawalAction}>
                       <input type="hidden" name="id" value={w.request.id} />
                       <input type="hidden" name="action" value="reject" />
-                      <button className="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">
+                      <button className="border border-accent-200 bg-surface px-3 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-accent-600 transition hover:bg-accent-50">
                         Reject
                       </button>
                     </form>
@@ -240,10 +240,10 @@ export default async function AdminCommunityPage({
         <Table head={["Name", "Phone", "National ID", "Joined", "Status"]}>
           {customers.map((c) => (
             <tr key={c.id}>
-              <td className="py-2 pr-4 font-medium text-gray-900">{c.fullName}</td>
-              <td className="py-2 pr-4 text-gray-600">{c.phoneNumber}</td>
-              <td className="py-2 pr-4 text-gray-600">{c.nationalId}</td>
-              <td className="py-2 pr-4 text-gray-600">{new Date(c.createdAt).toLocaleDateString("en-KE")}</td>
+              <td className="py-2 pr-4 font-medium text-ink">{c.fullName}</td>
+              <td className="py-2 pr-4 text-body">{c.phoneNumber}</td>
+              <td className="py-2 pr-4 text-body">{c.nationalId}</td>
+              <td className="py-2 pr-4 text-body">{new Date(c.createdAt).toLocaleDateString("en-KE")}</td>
               <td className="py-2"><Status value={c.status} /></td>
             </tr>
           ))}

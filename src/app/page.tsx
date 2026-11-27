@@ -1,21 +1,24 @@
 import Link from "next/link";
 
-const FEATURES = [
+const ENTRIES = [
   {
+    index: "01",
     title: "Member portal",
-    body: "Two savings books, table banking shares, welfare contributions, weekly contributions and loans — all with a statement you can print.",
+    body: "Two savings books, table banking shares, welfare and weekly contributions, loan applications and printable statements.",
     href: "/login",
     cta: "Sign in as a member",
   },
   {
+    index: "02",
     title: "Office console",
-    body: "Approve loans by committee vote, record cash received at the meeting, run the yearly dividend and keep an audit trail of every action.",
+    body: "Committee loan approvals, cash recorded at the meeting, yearly dividends, attendance registers and a full audit trail.",
     href: "/login",
     cta: "Office bearers sign in",
   },
   {
+    index: "03",
     title: "Community book",
-    body: "A separate lending book for non-members: open a savings account, apply for a product and repay on a schedule.",
+    body: "A separate lending book for non-members: open a savings account, apply for a product and repay on schedule.",
     href: "/community/login",
     cta: "Community sign in",
   },
@@ -23,31 +26,37 @@ const FEATURES = [
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
-          <Link href="/" className="flex items-baseline gap-2">
-            <span className="text-lg font-bold tracking-tight text-brand-700">Jeramoyie</span>
-            <span className="hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-400 sm:inline">
-              Savings &amp; Credit
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto flex max-w-[1180px] items-center gap-6 px-4 py-3 sm:px-6">
+          <Link href="/" className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center bg-accent-600 text-lg font-semibold text-white">
+              J
+            </span>
+            <span className="leading-tight">
+              <span className="block text-[0.95rem] font-semibold tracking-tight text-ink">Jeramoyie</span>
+              <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-muted">
+                Savings &amp; Credit
+              </span>
             </span>
           </Link>
+
           <nav aria-label="Main" className="ml-auto flex items-center gap-1">
             <Link
               href="/community/login"
-              className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-brand-50 hover:text-brand-700"
+              className="px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-muted transition hover:text-ink"
             >
               Community
             </Link>
             <Link
               href="/login"
-              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-brand-700 transition hover:bg-brand-50"
+              className="px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-ink transition hover:text-accent-600"
             >
               Member sign in
             </Link>
             <Link
               href="/register"
-              className="ml-1 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
+              className="ml-2 border border-accent-700 bg-accent-600 px-4 py-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-accent-700"
             >
               Join
             </Link>
@@ -55,58 +64,125 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4">
-        <section className="py-16 sm:py-20">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">Member-owned</p>
-          <h1 className="mt-3 max-w-2xl text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl">
-            Savings, loans and welfare for our community.
-          </h1>
-          <p className="mt-4 max-w-xl text-lg text-gray-600">
-            Jeramoyie keeps the books for a savings group and a community lending book in one place —
-            deposits, shares, welfare, loans and dividends, with every shilling accounted for.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/login"
-              className="rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-700"
-            >
-              Member sign in
-            </Link>
-            <Link
-              href="/register"
-              className="rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-800 transition hover:border-brand-500 hover:text-brand-700"
-            >
-              Join Jeramoyie
-            </Link>
-            <Link
-              href="/community/login"
-              className="rounded-lg border border-brand-200 px-5 py-3 text-sm font-semibold text-brand-700 transition hover:bg-brand-50"
-            >
-              Community sign in
-            </Link>
+      <main className="flex-1">
+        <section className="mx-auto grid max-w-[1180px] gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:py-24">
+          <div>
+            <p className="jm-eyebrow">Member-owned since 2019</p>
+            <h1 className="jm-display mt-4 max-w-[19ch] text-[2.5rem] leading-[1.05] text-balance sm:text-[3.4rem]">
+              The books of a savings group,
+              <span className="block text-accent-600">kept properly.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-body">
+              Jeramoyie holds the savings, shares, welfare and lending of a community group in one ledger —
+              plus a separate credit book for customers outside the group. Members see their own balances;
+              office bearers see the whole position.
+            </p>
+
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Link
+                href="/login"
+                className="border border-accent-700 bg-accent-600 px-6 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-accent-700"
+              >
+                Member sign in
+              </Link>
+              <Link
+                href="/register"
+                className="border border-line-strong bg-surface px-6 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink transition hover:border-ink"
+              >
+                Join Jeramoyie
+              </Link>
+              <Link
+                href="/community/login"
+                className="px-2 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-accent-600 underline-offset-4 hover:underline"
+              >
+                Community account →
+              </Link>
+            </div>
+
+          </div>
+
+          <div className="jm-block relative self-start">
+            <span className="absolute inset-x-0 top-0 h-[3px] bg-accent-600" />
+            <div className="border-b border-line px-6 py-4">
+              <p className="jm-label">Where would you like to go?</p>
+            </div>
+            <ul className="divide-y divide-line">
+              {ENTRIES.map((entry) => (
+                <li key={entry.index}>
+                  <Link href={entry.href} className="group flex items-start gap-4 px-6 py-5 transition hover:bg-canvas">
+                    <span className="jm-numeric text-xs font-semibold text-muted">{entry.index}</span>
+                    <span className="flex-1">
+                      <span className="block text-sm font-semibold text-ink">{entry.title}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-body">{entry.body}</span>
+                      <span className="mt-2 block text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-accent-600">
+                        {entry.cta} →
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        <section className="grid gap-4 pb-20 sm:grid-cols-3">
-          {FEATURES.map((feature) => (
-            <div key={feature.title} className="flex flex-col rounded-xl border border-gray-200 bg-white p-5">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500">{feature.title}</h2>
-              <p className="mt-2 flex-1 text-sm text-gray-600">{feature.body}</p>
-              <Link href={feature.href} className="mt-4 text-sm font-semibold text-brand-700 hover:underline">
-                {feature.cta} →
+        <section className="border-t border-line">
+          <dl className="mx-auto grid max-w-[1180px] grid-cols-1 border-line px-4 sm:grid-cols-3 sm:px-6">
+            {[
+              ["Savings, shares & welfare", "Two savings books, share capital and a welfare pool, each with its own history."],
+              ["Loans on record", "Every application, vote, disbursement and repayment kept against the member."],
+              ["One audit trail", "Money in, money out, and who recorded it — readable years later."],
+            ].map(([label, body]) => (
+              <div key={label} className="border-line py-6 sm:border-l sm:pl-6 sm:first:border-l-0 sm:first:pl-0">
+                <dt className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-accent-600">{label}</dt>
+                <dd className="mt-2 max-w-xs text-sm leading-relaxed text-body">{body}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="border-t border-line bg-surface">
+          <div className="mx-auto grid max-w-[1180px] gap-8 px-4 py-14 sm:grid-cols-3 sm:px-6">
+            {[
+              ["Recorded, not remembered", "Every deposit, share purchase, welfare contribution and repayment writes a ledger row with the balance that followed it."],
+              ["Approved by the committee", "Loans need two thirds of paid-up members, or the Loan Chairperson, and every decision is logged."],
+              ["Two books, one system", "Members and community customers keep separate accounts under the same roof, with the same discipline."],
+            ].map(([title, body]) => (
+              <div key={title}>
+                <p className="jm-rule text-sm font-semibold text-ink">{title}</p>
+                <p className="mt-3 text-sm leading-relaxed text-body">{body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="bg-ink">
+          <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-6 px-4 py-12 sm:px-6">
+            <div>
+              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-white/50">
+                Membership
+              </p>
+              <h2 className="mt-2 max-w-xl text-2xl font-light text-white sm:text-3xl">
+                Already a member, or ready to become one?
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-3 sm:ml-auto">
+              <Link href="/login" className="border border-white bg-white px-6 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ink transition hover:bg-white/90">
+                Member sign in
+              </Link>
+              <Link href="/register" className="border border-white/40 px-6 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-white transition hover:border-white">
+                Join Jeramoyie
               </Link>
             </div>
-          ))}
+          </div>
         </section>
       </main>
 
-      <footer className="border-t border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 py-6 text-xs text-gray-500">
+      <footer className="border-t border-line bg-ink">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3 px-4 py-5 text-[0.62rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">
           <span>© {new Date().getFullYear()} Jeramoyie</span>
-          <span className="ml-auto flex gap-4">
-            <Link href="/login" className="hover:text-gray-900">Member sign in</Link>
-            <Link href="/community/login" className="hover:text-gray-900">Community sign in</Link>
-            <Link href="/register" className="hover:text-gray-900">Register</Link>
+          <span className="ml-auto flex gap-5">
+            <Link href="/login" className="hover:text-white">Member sign in</Link>
+            <Link href="/community/login" className="hover:text-white">Community</Link>
+            <Link href="/register" className="hover:text-white">Join</Link>
           </span>
         </div>
       </footer>

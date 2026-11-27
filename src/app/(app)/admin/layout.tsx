@@ -1,42 +1,26 @@
-import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-
-const TABS = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/members", label: "Members" },
-  { href: "/admin/loans", label: "Loans" },
-  { href: "/admin/finance", label: "Finance" },
-  { href: "/admin/welfare", label: "Welfare" },
-  { href: "/admin/sharing", label: "Dividends" },
-  { href: "/admin/attendance", label: "Meetings" },
-  { href: "/admin/announcements", label: "Announcements" },
-  { href: "/admin/community", label: "Community" },
-  { href: "/admin/audit", label: "Audit log" },
-];
+import { AdminTabs } from "@/components/admin-tabs";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
+  const firstName = admin.name.split(" ")[0];
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
-          Office bearers · {admin.role}
+    <div>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="jm-eyebrow">Office console</p>
+          <h1 className="jm-display mt-2 text-3xl sm:text-[2.2rem]">The books, {firstName}</h1>
+          <p className="mt-2 text-sm text-body">
+            Signed in as {admin.role}. Every money and membership action is recorded in the audit log.
+          </p>
+        </div>
+        <p className="border border-line bg-surface px-4 py-2 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted">
+          Restricted access
         </p>
       </div>
 
-      <nav aria-label="Admin sections" className="-mx-4 flex gap-1 overflow-x-auto px-4">
-        {TABS.map((tab) => (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            className="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-white hover:text-brand-700"
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
-
+      <AdminTabs />
       {children}
     </div>
   );

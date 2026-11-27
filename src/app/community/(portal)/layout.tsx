@@ -6,34 +6,57 @@ export default async function CommunityPortalLayout({ children }: { children: Re
   const customer = await requireCustomer();
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <Link href="/community" className="flex items-baseline gap-2">
-            <span className="text-lg font-bold text-brand-700">Jeramoyie</span>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-400">
-              Community
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1020px] items-center gap-4 px-4 py-3 sm:px-6">
+          <Link href="/community" className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center bg-jade-600 text-sm font-semibold text-white">
+              J
+            </span>
+            <span className="leading-tight">
+              <span className="block text-[0.9rem] font-semibold tracking-tight text-ink">Jeramoyie</span>
+              <span className="block text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-muted">
+                Community book
+              </span>
             </span>
           </Link>
-          <nav className="ml-auto flex items-center gap-1">
-            <Link href="/community" className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-brand-50 hover:text-brand-700">
+
+          <nav aria-label="Account" className="ml-6 flex items-center gap-1">
+            <Link
+              href="/community"
+              className="px-3 py-2 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted transition hover:text-ink"
+            >
               Overview
             </Link>
-            <Link href="/community/statement" className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-brand-50 hover:text-brand-700">
+            <Link
+              href="/community/statement"
+              className="px-3 py-2 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted transition hover:text-ink"
+            >
               Statement
             </Link>
           </nav>
-          <div className="ml-2 flex items-center gap-3">
-            <span className="hidden text-sm text-gray-600 sm:inline">{customer.fullName.split(" ")[0]}</span>
+
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hidden text-sm font-semibold text-ink sm:block">
+              {customer.fullName.split(" ")[0]}
+            </span>
             <form action={customerSignOut}>
-              <button className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900">
+              <button className="border border-line px-3 py-2 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-muted transition hover:border-ink hover:text-ink">
                 Sign out
               </button>
             </form>
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-6">{children}</main>
+
+      <main className="mx-auto max-w-[1020px] px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+
+      <footer className="mt-10 border-t border-line bg-ink">
+        <div className="mx-auto flex max-w-[1020px] flex-wrap items-center gap-3 px-4 py-4 text-[0.6rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">
+          <span>© {new Date().getFullYear()} Jeramoyie Community</span>
+          <span className="ml-auto">Savings · Loans · Statements</span>
+        </div>
+      </footer>
     </div>
   );
 }

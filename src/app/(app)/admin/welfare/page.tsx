@@ -8,7 +8,7 @@ import { sendWelfarePayout } from "@/lib/services/payouts";
 import { logAdminAction } from "@/lib/services/audit";
 import { notify } from "@/lib/notify";
 import { formatKes } from "@/lib/money";
-import { Card, Empty, PageHeader, Status, Table, buttonClass } from "@/components/ui";
+import { Alert, buttonClass, Card, Empty, PageHeader, Status, Table } from "@/components/ui";
 
 export const metadata = { title: "Welfare approvals" };
 
@@ -71,10 +71,10 @@ export default async function AdminWelfarePage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Welfare" subtitle="Decide claims and record payouts." />
+      <PageHeader compact title="Welfare" subtitle="Decide claims and record payouts." />
 
-      {params.error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{params.error}</p> : null}
-      {params.ok ? <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">Saved.</p> : null}
+      {params.error ? <Alert tone="error">{params.error}</Alert> : null}
+      {params.ok ? <Alert tone="success">Saved.</Alert> : null}
 
       <Card title="Claims">
         {rows.length === 0 ? (
@@ -84,10 +84,10 @@ export default async function AdminWelfarePage({
             {rows.map(({ request, name, phone }) => (
               <tr key={request.id}>
                 <td className="py-2 pr-4">
-                  <p className="font-medium text-gray-900">{name ?? "—"}</p>
-                  <p className="text-xs text-gray-500">{phone}</p>
+                  <p className="font-medium text-ink">{name ?? "—"}</p>
+                  <p className="text-xs text-muted">{phone}</p>
                 </td>
-                <td className="py-2 pr-4 text-gray-700">{WELFARE_LABELS[request.requestType] ?? request.requestType}</td>
+                <td className="py-2 pr-4 text-body">{WELFARE_LABELS[request.requestType] ?? request.requestType}</td>
                 <td className="py-2 pr-4">{formatKes(request.amountRequested)}</td>
                 <td className="py-2 pr-4"><Status value={request.status} /></td>
                 <td className="py-2">
@@ -102,7 +102,7 @@ export default async function AdminWelfarePage({
                         <form action={act}>
                           <input type="hidden" name="id" value={request.id} />
                           <input type="hidden" name="action" value="reject" />
-                          <button className="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">
+                          <button className="border border-accent-200 bg-surface px-3 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-accent-600 transition hover:bg-accent-50">
                             Reject
                           </button>
                         </form>
@@ -119,7 +119,7 @@ export default async function AdminWelfarePage({
                       <form action={act}>
                         <input type="hidden" name="id" value={request.id} />
                         <input type="hidden" name="action" value="pay-mpesa" />
-                        <button className="rounded-lg border border-brand-200 px-3 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50">
+                        <button className="rounded-none border border-accent-200 px-3 py-1 text-xs font-semibold text-accent-600 hover:bg-accent-50">
                           Pay by transfer
                         </button>
                       </form>

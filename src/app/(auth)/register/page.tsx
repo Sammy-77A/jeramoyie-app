@@ -3,83 +3,75 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { registerAction, type RegisterState } from "./actions";
+import { buttonClass, inputClass, labelClass, linkClass } from "@/components/ui";
 
 const initialState: RegisterState = {};
-
-const field =
-  "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
 export default function RegisterPage() {
   const [state, formAction, pending] = useActionState(registerAction, initialState);
   const err = (key: string) =>
-    state.fieldErrors?.[key] ? <p className="mt-1 text-xs text-red-600">{state.fieldErrors[key]}</p> : null;
+    state.fieldErrors?.[key] ? <p className="mt-1 text-xs text-accent-600">{state.fieldErrors[key]}</p> : null;
 
   return (
     <>
-      <h1 className="text-xl font-bold text-gray-900">Join Jeramoyie</h1>
-      <p className="mt-1 text-sm text-gray-600">
-        Membership is activated once the registration fee is received.
+      <p className="jm-eyebrow">New membership</p>
+      <h1 className="jm-display mt-2 text-2xl">Join Jeramoyie</h1>
+      <p className="mt-2 text-sm text-body">
+        Your account unlocks once the registration fee is recorded by the office.
       </p>
 
-      <form action={formAction} className="mt-6 space-y-4">
+      <form action={formAction} className="mt-7 space-y-5">
         {state.error ? (
-          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p role="alert" className="border border-line border-l-[3px] border-l-accent-600 bg-accent-50 px-4 py-3 text-sm text-accent-700">
             {state.error}
           </p>
         ) : null}
 
         <div>
-          <label htmlFor="name" className="block text-sm font-medium text-gray-700">Full name</label>
-          <input id="name" name="name" required autoComplete="name" className={field} />
+          <label htmlFor="name" className={labelClass}>Full name</label>
+          <input id="name" name="name" required autoComplete="name" className={inputClass} />
           {err("name")}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label htmlFor="nationalId" className="block text-sm font-medium text-gray-700">National ID</label>
-            <input id="nationalId" name="nationalId" inputMode="numeric" required className={field} />
+            <label htmlFor="nationalId" className={labelClass}>National ID</label>
+            <input id="nationalId" name="nationalId" inputMode="numeric" required className={inputClass} />
             {err("nationalId")}
           </div>
           <div>
-            <label htmlFor="phone" className="block text-sm font-medium text-gray-700">Phone</label>
-            <input id="phone" name="phone" inputMode="tel" required placeholder="0712 345 678" className={field} />
+            <label htmlFor="phone" className={labelClass}>Phone</label>
+            <input id="phone" name="phone" inputMode="tel" required placeholder="0712 345 678" className={inputClass} />
             {err("phone")}
           </div>
         </div>
 
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-            Email <span className="text-gray-400">(optional)</span>
-          </label>
-          <input id="email" name="email" type="email" autoComplete="email" className={field} />
+          <label htmlFor="email" className={labelClass}>Email (optional)</label>
+          <input id="email" name="email" type="email" autoComplete="email" className={inputClass} />
           {err("email")}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
-            <input id="password" name="password" type="password" required autoComplete="new-password" className={field} />
+            <label htmlFor="password" className={labelClass}>Password</label>
+            <input id="password" name="password" type="password" required autoComplete="new-password" className={inputClass} />
             {err("password")}
           </div>
           <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">Confirm</label>
-            <input id="confirmPassword" name="confirmPassword" type="password" required autoComplete="new-password" className={field} />
+            <label htmlFor="confirmPassword" className={labelClass}>Confirm</label>
+            <input id="confirmPassword" name="confirmPassword" type="password" required autoComplete="new-password" className={inputClass} />
             {err("confirmPassword")}
           </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={pending}
-          className="w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
-        >
+        <button type="submit" disabled={pending} className={`${buttonClass} w-full`}>
           {pending ? "Creating account…" : "Create account"}
         </button>
       </form>
 
-      <p className="mt-5 text-sm text-gray-600">
-        Already a member?{" "}
-        <Link href="/login" className="font-medium text-brand-700 hover:underline">Sign in</Link>
+      <p className="mt-6 border-t border-line pt-5 text-sm text-body">
+        Already a member? <Link href="/login" className={linkClass}>Sign in</Link>
       </p>
     </>
   );

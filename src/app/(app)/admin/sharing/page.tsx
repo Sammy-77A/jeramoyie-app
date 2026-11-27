@@ -5,7 +5,7 @@ import { sendDividendPayouts } from "@/lib/services/payouts";
 import { payoutsAvailable } from "@/lib/payments";
 import { logAdminAction } from "@/lib/services/audit";
 import { formatKes } from "@/lib/money";
-import { Card, Empty, PageHeader, Table, buttonClass } from "@/components/ui";
+import { Alert, buttonClass, Card, Empty, PageHeader, Table } from "@/components/ui";
 
 export const metadata = { title: "Dividends" };
 
@@ -49,13 +49,13 @@ export default async function AdminSharingPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
+      <PageHeader compact
         title="Dividends"
         subtitle={`Distributable profit is the penalties collected. Shared by savings + weekly contributions.`}
       />
 
-      {params.error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{params.error}</p> : null}
-      {params.ok ? <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">Run recorded: {params.ok}</p> : null}
+      {params.error ? <Alert tone="error">{params.error}</Alert> : null}
+      {params.ok ? <Alert tone="success">Run recorded: {params.ok}</Alert> : null}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Card title="Cycle"><p className="text-xl font-bold">{year}</p></Card>
@@ -70,10 +70,10 @@ export default async function AdminSharingPage({
           <Table head={["Member", "Weight", "Payout method", "Amount"]}>
             {preview.rows.map((r) => (
               <tr key={r.memberId}>
-                <td className="py-2 pr-4 text-gray-900">{r.name}</td>
-                <td className="py-2 pr-4 text-gray-600">{formatKes(r.weight)}</td>
-                <td className="py-2 pr-4 capitalize text-gray-700">{r.payout}</td>
-                <td className="py-2 font-semibold text-gray-900">{formatKes(r.amount)}</td>
+                <td className="py-2 pr-4 text-ink">{r.name}</td>
+                <td className="py-2 pr-4 text-body">{formatKes(r.weight)}</td>
+                <td className="py-2 pr-4 capitalize text-body">{r.payout}</td>
+                <td className="py-2 font-semibold text-ink">{formatKes(r.amount)}</td>
               </tr>
             ))}
           </Table>
@@ -85,9 +85,9 @@ export default async function AdminSharingPage({
           <Table head={["Member", "Amount", "Method"]}>
             {queue.map((q) => (
               <tr key={q.id}>
-                <td className="py-2 pr-4 text-gray-700">#{q.memberId}</td>
+                <td className="py-2 pr-4 text-body">#{q.memberId}</td>
                 <td className="py-2 pr-4">{formatKes(q.amountPaid)}</td>
-                <td className="py-2 capitalize text-gray-600">{q.payoutMethod}</td>
+                <td className="py-2 capitalize text-body">{q.payoutMethod}</td>
               </tr>
             ))}
           </Table>
@@ -97,7 +97,7 @@ export default async function AdminSharingPage({
               Send {queue.length} payout{queue.length === 1 ? "" : "s"}
             </button>
             {!payoutsAvailable() ? (
-              <span className="text-xs text-gray-500">Connect a payout provider, or pay cash and mark them settled.</span>
+              <span className="text-xs text-muted">Connect a payout provider, or pay cash and mark them settled.</span>
             ) : null}
           </form>
         </Card>
@@ -105,7 +105,7 @@ export default async function AdminSharingPage({
 
       <Card title="Run distribution">
         {preview.alreadyRun ? (
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-body">
             A run already exists for {year}. Re-running is blocked so nobody is paid twice.
           </p>
         ) : (
@@ -114,7 +114,7 @@ export default async function AdminSharingPage({
             <button type="submit" className={buttonClass} disabled={preview.profit <= 0}>
               Distribute {formatKes(preview.profit)}
             </button>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted">
               Members whose preference is M-Pesa are recorded as pending payouts for the B2C step.
             </p>
           </form>

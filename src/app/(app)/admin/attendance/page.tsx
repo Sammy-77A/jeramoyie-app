@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { activeMembers, attendanceForDate, createMeeting, listMeetings, recordAttendance } from "@/lib/services/meetings";
 import { logAdminAction } from "@/lib/services/audit";
 import { formToObject } from "@/lib/validation";
-import { Card, PageHeader, Status, Table, buttonClass, inputClass, labelClass } from "@/components/ui";
+import { Alert, buttonClass, Card, inputClass, labelClass, PageHeader, Status, Table } from "@/components/ui";
 
 export const metadata = { title: "Meetings & attendance" };
 
@@ -70,10 +70,10 @@ export default async function AdminAttendancePage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Meetings & attendance" subtitle="One register per meeting date." />
+      <PageHeader compact title="Meetings & attendance" subtitle="One register per meeting date." />
 
-      {params.error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{params.error}</p> : null}
-      {params.ok ? <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">Register saved.</p> : null}
+      {params.error ? <Alert tone="error">{params.error}</Alert> : null}
+      {params.ok ? <Alert tone="success">Register saved.</Alert> : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Register for a date">
@@ -101,11 +101,11 @@ export default async function AdminAttendancePage({
                 const row = existing.get(p.id);
                 return (
                   <div key={p.id} className="grid grid-cols-[1fr_7rem] items-center gap-2">
-                    <span className="truncate text-sm text-gray-700">{p.name}</span>
+                    <span className="truncate text-sm text-body">{p.name}</span>
                     <select
                       name={`status-${p.id}`}
                       defaultValue={row?.status ?? "present"}
-                      className="rounded-lg border border-gray-300 px-2 py-1 text-sm"
+                      className="rounded-none border border-line-strong px-2 py-1 text-sm"
                     >
                       <option value="present">Present</option>
                       <option value="late">Late</option>
@@ -152,12 +152,12 @@ export default async function AdminAttendancePage({
 
           <Card title="Today's register">
             {register.length === 0 ? (
-              <p className="text-sm text-gray-500">Nothing recorded for {date}.</p>
+              <p className="text-sm text-muted">Nothing recorded for {date}.</p>
             ) : (
               <Table head={["Member", "Status"]}>
                 {register.map((r) => (
                   <tr key={r.memberId}>
-                    <td className="py-2 pr-4 text-gray-700">{r.name ?? `#${r.memberId}`}</td>
+                    <td className="py-2 pr-4 text-body">{r.name ?? `#${r.memberId}`}</td>
                     <td className="py-2"><Status value={r.status} /></td>
                   </tr>
                 ))}

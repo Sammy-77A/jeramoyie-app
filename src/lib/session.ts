@@ -42,7 +42,9 @@ export async function createSession(
   jar.set(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    // Secure everywhere except plain-HTTP local runs, so `next start` on
+    // http://127.0.0.1 can still sign in while testing.
+    secure: process.env.NODE_ENV === "production" && !process.env.APP_URL?.includes("localhost") && !process.env.APP_URL?.includes("127.0.0.1"),
     path: "/",
     expires: expiresAt,
   });

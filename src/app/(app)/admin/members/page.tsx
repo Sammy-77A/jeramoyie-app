@@ -60,7 +60,7 @@ export default async function AdminMembersPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Members" subtitle={`${rows.length} registered · role: ${admin.role}`} />
+      <PageHeader compact title="Members" subtitle={`${rows.length} registered · role: ${admin.role}`} />
 
       <Card title="Find a member">
         <form action={searchMembers} className="flex flex-wrap items-end gap-3">
@@ -73,21 +73,31 @@ export default async function AdminMembersPage({
       </Card>
 
       <Card title="Register" subtitle="Paid-up status gates savings, loans and welfare.">
-        <Table head={["Member", "Phone", "Savings", "Shares", "Loans", "Status", ""]}>
+        <Table
+          head={[
+            "Member",
+            "Phone",
+            { label: "Savings", align: "right" },
+            { label: "Shares", align: "right" },
+            { label: "Loans", align: "right" },
+            "Status",
+            { label: "Actions", align: "right" },
+          ]}
+        >
           {filtered.map((m) => {
             const s = summaries.get(m.id);
             return (
               <tr key={m.id}>
                 <td className="py-2 pr-4">
-                  <p className="font-medium text-gray-900">{m.name}</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="font-medium text-ink">{m.name}</p>
+                  <p className="text-xs text-muted">
                     {m.role} · joined {m.joinedDate}
                   </p>
                 </td>
-                <td className="py-2 pr-4 text-gray-600">{m.phone}</td>
-                <td className="py-2 pr-4 text-gray-600">{formatKes(s?.normalSavingsBalance ?? 0)}</td>
-                <td className="py-2 pr-4 text-gray-600">{formatKes(s?.tableBankingBalance ?? 0)}</td>
-                <td className="py-2 pr-4 text-gray-600">{formatKes(s?.totalLoanOutstanding ?? 0)}</td>
+                <td className="py-2 pr-4 text-body">{m.phone}</td>
+                <td className="jm-numeric py-2 pr-4 text-right text-body">{formatKes(s?.normalSavingsBalance ?? 0)}</td>
+                <td className="jm-numeric py-2 pr-4 text-right text-body">{formatKes(s?.tableBankingBalance ?? 0)}</td>
+                <td className="jm-numeric py-2 pr-4 text-right text-body">{formatKes(s?.totalLoanOutstanding ?? 0)}</td>
                 <td className="py-2 pr-4">
                   <div className="flex flex-wrap gap-1">
                     <Status value={m.status} />
@@ -95,18 +105,18 @@ export default async function AdminMembersPage({
                   </div>
                 </td>
                 <td className="py-2">
-                  <div className="flex justify-end gap-2">
+                  <div className="flex justify-end gap-3">
                     <form action={updateMember}>
                       <input type="hidden" name="id" value={m.id} />
                       <input type="hidden" name="action" value={m.paid ? "mark-unpaid" : "mark-paid"} />
-                      <button className="text-xs font-medium text-brand-700 hover:underline">
+                      <button className="whitespace-nowrap text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-ink underline-offset-4 hover:text-accent-600 hover:underline">
                         {m.paid ? "Mark unpaid" : "Mark paid"}
                       </button>
                     </form>
                     <form action={updateMember}>
                       <input type="hidden" name="id" value={m.id} />
                       <input type="hidden" name="action" value={m.status === "suspended" ? "activate" : "suspend"} />
-                      <button className="text-xs font-medium text-red-600 hover:underline">
+                      <button className="whitespace-nowrap text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-accent-600 underline-offset-4 hover:underline">
                         {m.status === "suspended" ? "Reactivate" : "Suspend"}
                       </button>
                     </form>

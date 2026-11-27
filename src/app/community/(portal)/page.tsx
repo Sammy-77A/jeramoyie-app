@@ -13,7 +13,7 @@ import {
 import { amountSchema, formToObject } from "@/lib/validation";
 import { collectionsAvailable } from "@/lib/payments";
 import { formatKes } from "@/lib/money";
-import { Card, Empty, Money, PageHeader, Status, Table, buttonClass, buttonOutlineClass, inputClass, labelClass } from "@/components/ui";
+import { Alert, buttonClass, buttonOutlineClass, Card, Empty, inputClass, labelClass, Money, PageHeader, Status, Table } from "@/components/ui";
 
 export const metadata = { title: "Community account" };
 
@@ -82,9 +82,9 @@ export default async function CommunityDashboard({
     <div className="space-y-6">
       <PageHeader title={`Karibu, ${customer.fullName.split(" ")[0]}`} subtitle="Your savings and community loans." />
 
-      {params.error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{params.error}</p> : null}
+      {params.error ? <Alert tone="error">{params.error}</Alert> : null}
       {params.ok ? (
-        <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">
+        <p className="rounded-none bg-accent-50 px-4 py-3 text-sm text-ink">
           {params.ok === "applied"
             ? "Application submitted for review."
             : params.ok === "repaid"
@@ -95,10 +95,10 @@ export default async function CommunityDashboard({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Card title="Savings balance">
-          <p className="text-2xl font-bold text-gray-900">{formatKes(balance)}</p>
+          <p className="text-2xl font-bold text-ink">{formatKes(balance)}</p>
         </Card>
         <Card title="Loans outstanding">
-          <p className="text-2xl font-bold text-gray-900">{formatKes(loansTotal)}</p>
+          <p className="text-2xl font-bold text-ink">{formatKes(loansTotal)}</p>
         </Card>
       </div>
 
@@ -110,18 +110,18 @@ export default async function CommunityDashboard({
             <Table head={["Product", "Type", "Range", "Interest", "Duration"]}>
               {products.map((p) => (
                 <tr key={p.id}>
-                  <td className="py-2 pr-4 font-medium text-gray-900">{p.productName}</td>
-                  <td className="py-2 pr-4 capitalize text-gray-700">{p.productType.replace("_", " ")}</td>
-                  <td className="py-2 pr-4 text-gray-600">
+                  <td className="py-2 pr-4 font-medium text-ink">{p.productName}</td>
+                  <td className="py-2 pr-4 capitalize text-body">{p.productType.replace("_", " ")}</td>
+                  <td className="py-2 pr-4 text-body">
                     {formatKes(p.minimumAmount)} – {formatKes(p.maximumAmount)}
                   </td>
-                  <td className="py-2 pr-4 text-gray-600">{Number(p.interestRate)}%</td>
-                  <td className="py-2 text-gray-600">{p.durationInMonths} mo</td>
+                  <td className="py-2 pr-4 text-body">{Number(p.interestRate)}%</td>
+                  <td className="py-2 text-body">{p.durationInMonths} mo</td>
                 </tr>
               ))}
             </Table>
 
-            <form action={borrowAction} className="grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+            <form action={borrowAction} className="grid gap-3 border-t border-line/70 pt-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
               <div>
                 <label className={labelClass} htmlFor="productId">Apply for</label>
                 <select id="productId" name="productId" className={inputClass}>
@@ -147,10 +147,10 @@ export default async function CommunityDashboard({
           <Table head={["Applied", "Product", "Amount", "Owed", "Status"]}>
             {loans.map(({ loan, product }) => (
               <tr key={loan.id}>
-                <td className="py-2 pr-4 text-gray-600">{new Date(loan.createdAt).toLocaleDateString("en-KE")}</td>
-                <td className="py-2 pr-4 text-gray-700">{product?.productName ?? "—"}</td>
+                <td className="py-2 pr-4 text-body">{new Date(loan.createdAt).toLocaleDateString("en-KE")}</td>
+                <td className="py-2 pr-4 text-body">{product?.productName ?? "—"}</td>
                 <td className="py-2 pr-4"><Money value={loan.amount} /></td>
-                <td className="py-2 pr-4 text-gray-600">
+                <td className="py-2 pr-4 text-body">
                   {formatKes(Number(loan.totalRepayable) - Number(loan.amountRepaid))}
                 </td>
                 <td className="py-2"><Status value={loan.status} /></td>
@@ -160,7 +160,7 @@ export default async function CommunityDashboard({
         )}
 
         {open.length > 0 ? (
-          <form action={repayAction} className="mt-4 grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+          <form action={repayAction} className="mt-4 grid gap-3 border-t border-line/70 pt-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
             <div>
               <label className={labelClass} htmlFor="loanId">Repay</label>
               <select id="loanId" name="loanId" className={inputClass}>
@@ -187,18 +187,18 @@ export default async function CommunityDashboard({
           <Table head={["Date", "Type", "Amount", "Reference"]}>
             {transactions.map((t) => (
               <tr key={t.id}>
-                <td className="py-2 pr-4 text-gray-600">{new Date(t.createdAt).toLocaleDateString("en-KE")}</td>
-                <td className="py-2 pr-4 capitalize text-gray-700">{t.transactionType}</td>
+                <td className="py-2 pr-4 text-body">{new Date(t.createdAt).toLocaleDateString("en-KE")}</td>
+                <td className="py-2 pr-4 capitalize text-body">{t.transactionType}</td>
                 <td className="py-2 pr-4">
                   <Money value={t.amount} tone={t.transactionType === "deposit" ? "pos" : "neg"} />
                 </td>
-                <td className="py-2 text-gray-500">{t.referenceCode ?? "—"}</td>
+                <td className="py-2 text-muted">{t.referenceCode ?? "—"}</td>
               </tr>
             ))}
           </Table>
         )}
 
-        <form action={withdrawAction} className="mt-4 flex flex-wrap items-end gap-3 border-t border-gray-100 pt-4">
+        <form action={withdrawAction} className="mt-4 flex flex-wrap items-end gap-3 border-t border-line/70 pt-4">
           <div>
             <label className={labelClass} htmlFor="withdrawAmount">Request a withdrawal (KSh)</label>
             <input id="withdrawAmount" name="amount" inputMode="decimal" required className={inputClass} />

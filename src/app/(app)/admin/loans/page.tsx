@@ -7,7 +7,7 @@ import { castDecision, disburseLoan, approvalThreshold, loanVoteCounts, LOAN_LAB
 import { logAdminAction } from "@/lib/services/audit";
 import { notify } from "@/lib/notify";
 import { formatKes } from "@/lib/money";
-import { Card, PageHeader, Status, Table, buttonClass } from "@/components/ui";
+import { Alert, buttonClass, Card, PageHeader, Status, Table } from "@/components/ui";
 
 export const metadata = { title: "Loans" };
 
@@ -81,14 +81,14 @@ export default async function AdminLoansPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
+      <PageHeader compact
         title="Loan approvals"
         subtitle={`${threshold} approvals auto-approve. The Loan Chairperson can approve alone.`}
       />
 
-      {params.error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{params.error}</p> : null}
+      {params.error ? <Alert tone="error">{params.error}</Alert> : null}
       {params.ok ? (
-        <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">
+        <p className="rounded-none bg-accent-50 px-4 py-3 text-sm text-ink">
           Decision recorded ({params.ok}{params.votes ? `, ${params.votes} approvals` : ""}).
         </p>
       ) : null}
@@ -100,13 +100,13 @@ export default async function AdminLoansPage({
             return (
               <tr key={loan.id}>
                 <td className="py-2 pr-4">
-                  <p className="font-medium text-gray-900">{memberName ?? "—"}</p>
-                  <p className="text-xs text-gray-500">{memberPhone}</p>
+                  <p className="font-medium text-ink">{memberName ?? "—"}</p>
+                  <p className="text-xs text-muted">{memberPhone}</p>
                 </td>
-                <td className="py-2 pr-4 capitalize text-gray-700">{loan.type.replace("_", " ")}</td>
+                <td className="py-2 pr-4 capitalize text-body">{loan.type.replace("_", " ")}</td>
                 <td className="py-2 pr-4">{formatKes(loan.amount)}</td>
                 <td className="py-2 pr-4"><Status value={loan.status} /></td>
-                <td className="py-2 pr-4 text-xs text-gray-600">
+                <td className="py-2 pr-4 text-xs text-body">
                   {v.approve}✓ / {v.reject}✕
                 </td>
                 <td className="py-2">
@@ -121,7 +121,7 @@ export default async function AdminLoansPage({
                         <form action={decide}>
                           <input type="hidden" name="loanId" value={loan.id} />
                           <input type="hidden" name="action" value="reject" />
-                          <button className="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">
+                          <button className="border border-accent-200 bg-surface px-3 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-accent-600 transition hover:bg-accent-50">
                             Reject
                           </button>
                         </form>

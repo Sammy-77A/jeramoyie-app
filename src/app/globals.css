@@ -1,29 +1,168 @@
 @import "tailwindcss";
 
+/*
+ * Design language lifted from the 2108 dashboard template:
+ *  - Open Sans 300/400/600
+ *  - white "blocks" floating on a warm, textured canvas
+ *  - square corners, hairline borders, generous internal padding
+ *  - a single crimson accent (#9f1321) used sparingly
+ *  - uppercase micro-labels with wide tracking
+ */
+
 @theme {
-  --color-brand-50: #eef7f1;
-  --color-brand-100: #d6ecdd;
-  --color-brand-200: #aed9bd;
-  --color-brand-300: #7bbf94;
-  --color-brand-400: #4c9f6d;
-  --color-brand-500: #2c7a4b;
-  --color-brand-600: #22623c;
-  --color-brand-700: #1b4d2f;
-  --color-brand-800: #143a24;
-  --color-brand-900: #0d2618;
-  --color-accent-400: #fbbf24;
-  --color-accent-500: #f59e0b;
-  --color-accent-600: #d97706;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-canvas: #f4f2ef;
+  --color-surface: #ffffff;
+  --color-ink: #16181c;
+  --color-body: #4c5158;
+  --color-muted: #8b9097;
+  --color-line: #dedbd5;
+  --color-line-strong: #c2beb7;
+
+  --color-accent-50: #fbf3f4;
+  --color-accent-100: #f6e3e6;
+  --color-accent-200: #e9c3c9;
+  --color-accent-500: #b8283a;
+  --color-accent-600: #9f1321;
+  --color-accent-700: #7d0e1a;
+
+  --color-jade-50: #eef4f1;
+  --color-jade-100: #d8e8e2;
+  --color-jade-600: #0f6b5c;
+  --color-jade-700: #0b5246;
+
+  --color-gold-50: #fbf5e8;
+  --color-gold-600: #9a6b12;
+
+  --font-sans: var(--font-open-sans), "Open Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: 2px;
+  --radius: 2px;
+
+  --shadow-block: 0 1px 0 rgba(22, 24, 28, 0.02);
 }
 
 :root {
   color-scheme: light;
 }
 
-body {
-  background-color: #f3f4f6;
-  color: #111827;
-  font-family: var(--font-sans);
+html {
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(1200px 600px at 12% -10%, rgba(159, 19, 33, 0.05), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(15, 107, 92, 0.05), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(22, 24, 28, 0.014) 0 1px, transparent 1px 3px);
+  color: var(--color-body);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-feature-settings: "tnum" 1;
+}
+
+::selection {
+  background: var(--color-accent-600);
+  color: #fff;
+}
+
+/* ── typography helpers ─────────────────────────────────────────────── */
+.jm-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-accent-600);
+}
+
+.jm-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.jm-display {
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  line-height: 1.05;
+}
+
+.jm-numeric {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* ── blocks (the template's .tm-block) ──────────────────────────────── */
+.jm-block {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-block);
+}
+
+.jm-block-pad {
+  padding: 2rem 2.25rem;
+}
+
+@media (max-width: 640px) {
+  .jm-block-pad {
+    padding: 1.25rem 1.25rem;
+  }
+}
+
+/* Thin rule used under section titles */
+.jm-rule::after {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 2px;
+  margin-top: 0.6rem;
+  background: var(--color-accent-600);
+}
+
+/* ── inputs ─────────────────────────────────────────────────────────── */
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-accent-600);
+  outline-offset: 1px;
+}
+
+/* ── tables ─────────────────────────────────────────────────────────── */
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Native selects keep the same box as text inputs */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%234c5158' stroke-width='1.5' d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  padding-right: 2.25rem;
+  height: 2.65rem;
+}
+
+textarea {
+  resize: vertical;
 }

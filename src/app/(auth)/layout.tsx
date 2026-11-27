@@ -2,19 +2,40 @@ import Link from "next/link";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[radial-gradient(at_0%_0%,rgba(44,122,75,0.08),transparent_55%),radial-gradient(at_100%_100%,rgba(245,158,11,0.08),transparent_55%)] px-4 py-10">
-      <div className="mx-auto flex max-w-md flex-col">
-        <Link href="/" className="mb-8 text-center">
-          <span className="text-2xl font-bold tracking-tight text-brand-700">Jeramoyie</span>
-          <span className="mt-1 block text-xs font-semibold uppercase tracking-[0.25em] text-gray-500">
-            Savings &amp; Credit
-          </span>
-        </Link>
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">{children}</div>
-        <p className="mt-6 text-center text-xs text-gray-500">
-          Member-owned. Every shilling accounted for.
-        </p>
+    <div className="flex min-h-screen flex-col">
+      <div className="flex flex-1 items-center justify-center px-4 py-12">
+        <div className="w-full max-w-[430px]">
+          <Link href="/" className="mb-8 flex items-center justify-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center bg-accent-600 text-lg font-semibold text-white">
+              J
+            </span>
+            <span className="leading-tight">
+              <span className="block text-lg font-semibold tracking-tight text-ink">Jeramoyie</span>
+              <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-muted">
+                Savings &amp; Credit
+              </span>
+            </span>
+          </Link>
+
+          <div className="jm-block relative overflow-hidden">
+            <span className="absolute inset-x-0 top-0 h-[3px] bg-accent-600" />
+            <div className="px-8 py-9 sm:px-10">{children}</div>
+          </div>
+
+          <p className="mt-6 text-center text-[0.65rem] uppercase tracking-[0.18em] text-muted">
+            Member-owned · Every shilling accounted for
+          </p>
+        </div>
       </div>
+
+      <footer className="border-t border-line bg-ink">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3 px-4 py-4 text-[0.62rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">
+          <span>© {new Date().getFullYear()} Jeramoyie</span>
+          <span className="ml-auto">
+            <Link href="/" className="hover:text-white">Home</Link>
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }

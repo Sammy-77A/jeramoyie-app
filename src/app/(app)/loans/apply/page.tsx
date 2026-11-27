@@ -5,7 +5,7 @@ import { getMemberSummary, normalLoanLimit, UWEZO_TIERS } from "@/lib/finance-su
 import { applyForLoan, approvalThreshold, type LoanType } from "@/lib/services/loans";
 import { amountSchema, formToObject } from "@/lib/validation";
 import { formatKes } from "@/lib/money";
-import { Card, PageHeader, buttonClass, buttonOutlineClass, inputClass, labelClass } from "@/components/ui";
+import { Alert, buttonClass, buttonOutlineClass, Card, inputClass, labelClass, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Apply for a loan" };
 
@@ -40,10 +40,10 @@ export default async function ApplyLoanPage({
     <div className="space-y-6">
       <PageHeader title="Apply for a loan" subtitle="Applications are reviewed by the committee." />
 
-      {params.error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{params.error}</p> : null}
+      {params.error ? <Alert tone="error">{params.error}</Alert> : null}
 
       <Card title="Available books">
-        <ul className="space-y-2 text-sm text-gray-700">
+        <ul className="space-y-2 text-sm text-body">
           <li>
             <strong>Normal loan</strong> — up to {formatKes(limit)} (2× savings, max {formatKes(500_000)}), due in 12 months.
           </li>
@@ -55,7 +55,7 @@ export default async function ApplyLoanPage({
             {UWEZO_TIERS.map((t) => `${formatKes(t.amount)} (requires ${formatKes(t.welfareRequired)} welfare)`).join(" or ")}, due in 3 months.
           </li>
         </ul>
-        <p className="mt-3 text-xs text-gray-500">
+        <p className="mt-3 text-xs text-muted">
           Approval needs {threshold} committee votes, or the Loan Chairperson's approval.
         </p>
       </Card>

@@ -5,7 +5,7 @@ import { members } from "@/db/schema";
 import { requireMember } from "@/lib/auth";
 import { hashPassword, verifyPassword, passwordProblems } from "@/lib/password";
 import { amountSchema, formToObject, emailSchema, loginSchema } from "@/lib/validation";
-import { Card, PageHeader, buttonClass, inputClass, labelClass } from "@/components/ui";
+import { Alert, buttonClass, Card, inputClass, labelClass, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Profile" };
 
@@ -61,18 +61,18 @@ export default async function ProfilePage({
     <div className="space-y-6">
       <PageHeader title="Profile" subtitle="Your details and how you prefer to be paid." />
 
-      {params.error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{params.error}</p> : null}
-      {params.ok === "password" ? <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">Password updated.</p> : null}
-      {params.ok === "preference" ? <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">Payout preference saved.</p> : null}
+      {params.error ? <Alert tone="error">{params.error}</Alert> : null}
+      {params.ok === "password" ? <p className="rounded-none bg-accent-50 px-4 py-3 text-sm text-ink">Password updated.</p> : null}
+      {params.ok === "preference" ? <p className="rounded-none bg-accent-50 px-4 py-3 text-sm text-ink">Payout preference saved.</p> : null}
 
       <Card title="Details">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <div><dt className="text-gray-500">Name</dt><dd className="font-medium text-gray-900">{member.name}</dd></div>
-          <div><dt className="text-gray-500">Phone</dt><dd className="font-medium text-gray-900">{member.phone}</dd></div>
-          <div><dt className="text-gray-500">Email</dt><dd className="font-medium text-gray-900">{member.email ?? "—"}</dd></div>
-          <div><dt className="text-gray-500">National ID</dt><dd className="font-medium text-gray-900">{member.nationalId}</dd></div>
-          <div><dt className="text-gray-500">Role</dt><dd className="font-medium text-gray-900">{member.role}</dd></div>
-          <div><dt className="text-gray-500">Joined</dt><dd className="font-medium text-gray-900">{member.joinedDate}</dd></div>
+          <div><dt className="text-muted">Name</dt><dd className="font-medium text-ink">{member.name}</dd></div>
+          <div><dt className="text-muted">Phone</dt><dd className="font-medium text-ink">{member.phone}</dd></div>
+          <div><dt className="text-muted">Email</dt><dd className="font-medium text-ink">{member.email ?? "—"}</dd></div>
+          <div><dt className="text-muted">National ID</dt><dd className="font-medium text-ink">{member.nationalId}</dd></div>
+          <div><dt className="text-muted">Role</dt><dd className="font-medium text-ink">{member.role}</dd></div>
+          <div><dt className="text-muted">Joined</dt><dd className="font-medium text-ink">{member.joinedDate}</dd></div>
         </dl>
       </Card>
 

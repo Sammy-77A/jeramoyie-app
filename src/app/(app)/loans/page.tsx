@@ -7,7 +7,7 @@ import { initiateCollection, repayableLoans } from "@/lib/services/payments";
 import { amountSchema, formToObject } from "@/lib/validation";
 import { collectionsAvailable } from "@/lib/payments";
 import { formatKes } from "@/lib/money";
-import { Card, Empty, Money, PageHeader, Status, Table, buttonClass, buttonOutlineClass, inputClass, labelClass } from "@/components/ui";
+import { Alert, Card, Empty, Money, PageHeader, Stat, Status, Table, buttonClass, buttonOutlineClass, inputClass, labelClass } from "@/components/ui";
 
 export const metadata = { title: "Loans" };
 
@@ -36,6 +36,13 @@ export default async function LoansPage({
   const loans = await listLoansForMember(member.id);
   const votes = await loanVoteCounts(loans.map((l) => l.id));
   const active = await repayableLoans(member.id);
+  const totalRepaid = loans.reduce((sum, loan) => sum + Number(loan.amountRepaid ?? 0), 0);
+  const dueLoans = loans
+    .filter((loan) => loan.status === "active" && loan.dueOn)
+    .sort((a, b) => String(a.dueOn).localeCompare(String(b.dueOn)));
+  const nextDue = dueLoans[0]?.dueOn
+    ? new Date(dueLoans[0].dueOn).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" })
+    : null;
 
   return (
     <div className="space-y-6">
@@ -49,55 +56,59 @@ export default async function LoansPage({
         }
       />
 
-      {params.error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{params.error}</p> : null}
-      {params.sent ? (
-        <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">
-          Check your phone and approve the M-Pesa prompt to complete the repayment.
-        </p>
-      ) : null}
+      {params.error ? <Alert tone="error">{params.error}</Alert> : null}
+      {params.sent ? <Alert tone="success">Check your phone and approve the M-Pesa prompt.</Alert> : null}
       {params.applied ? (
-        <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">
+        <Alert tone="success">
           Application submitted. It needs {params.applied} approvals from the committee.
-        </p>
+        </Alert>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card title="Outstanding">
-          <p className="text-2xl font-bold text-gray-900">{formatKes(summary.totalLoanOutstanding)}</p>
-        </Card>
-        <Card title="Normal book">
-          <p className="text-2xl font-bold text-gray-900">{formatKes(summary.loanOutstanding.normal)}</p>
-        </Card>
-        <Card title="Table banking book">
-          <p className="text-2xl font-bold text-gray-900">{formatKes(summary.loanOutstanding.table_banking)}</p>
-        </Card>
+      <div className="grid gap-5 sm:grid-cols-3">
+        <Stat
+          label="Outstanding"
+          value={formatKes(summary.totalLoanOutstanding)}
+          note={nextDue ? `Next due ${nextDue}` : "Nothing due right now"}
+          tone={summary.totalLoanOutstanding > 0 ? "accent" : "default"}
+          accent={summary.totalLoanOutstanding > 0}
+        />
+        <Stat label="Borrowing limit" value={formatKes(normalLoanLimit(summary))} note="Twice your normal savings" />
+        <Stat
+          label="Repaid to date"
+          value={formatKes(totalRepaid)}
+          note={`${loans.length} application${loans.length === 1 ? "" : "s"} on record`}
+          tone="jade"
+        />
       </div>
 
       <Card title="Your loans">
         {loans.length === 0 ? (
           <Empty>No loan applications yet.</Empty>
         ) : (
-          <Table head={["Applied", "Book", "Amount", "Balance", "Status", "Votes", ""]}>
+          <Table head={["Applied", "Book", "Amount", "Balance", "Due", "Status", ""]}>
             {loans.map((loan) => {
               const v = votes.get(loan.id) ?? { approve: 0, reject: 0 };
               return (
                 <tr key={loan.id}>
-                  <td className="py-2 pr-4 text-gray-600">
+                  <td className="py-2 pr-4 text-body">
                     {new Date(loan.requestedAt).toLocaleDateString("en-KE")}
                   </td>
-                  <td className="py-2 pr-4 capitalize text-gray-700">{loan.type.replace("_", " ")}</td>
+                  <td className="py-2 pr-4 capitalize text-body">{loan.type.replace("_", " ")}</td>
                   <td className="py-2 pr-4">
                     <Money value={loan.amount} />
                   </td>
-                  <td className="py-2 pr-4 text-gray-600">{formatKes(loan.balance)}</td>
+                  <td className="py-2 pr-4 text-body">{formatKes(loan.balance)}</td>
+                  <td className="py-2 pr-4 text-body">
+                    {loan.dueOn ? new Date(loan.dueOn).toLocaleDateString("en-KE") : "—"}
+                  </td>
                   <td className="py-2 pr-4">
                     <Status value={loan.status} />
-                  </td>
-                  <td className="py-2 pr-4 text-xs text-gray-500">
-                    {loan.status === "pending" ? `${v.approve}✓ / ${v.reject}✕` : "—"}
+                    {loan.status === "pending" ? (
+                      <span className="ml-2 text-[0.65rem] text-muted">{v.approve}✓ / {v.reject}✕</span>
+                    ) : null}
                   </td>
                   <td className="py-2 text-right">
-                    <Link href={`/loans/${loan.id}`} className="text-sm font-medium text-brand-700 hover:underline">
+                    <Link href={`/loans/${loan.id}`} className="text-sm font-medium text-accent-600 hover:underline">
                       View
                     </Link>
                   </td>
@@ -129,15 +140,21 @@ export default async function LoansPage({
               <button type="submit" className={buttonClass}>Pay</button>
             </form>
           ) : (
-            <p className="text-sm text-gray-600">
-              M-Pesa is not connected yet, so repayments are recorded by the treasurer.
-            </p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <p className="max-w-xl text-sm leading-relaxed text-body">
+                Online collection is not switched on, so the treasurer records repayments at the meeting or
+                on M-Pesa. Open a loan to see every instalment already credited.
+              </p>
+              <Link href={`/loans/${active[0].id}`} className={buttonOutlineClass}>
+                View repayment history
+              </Link>
+            </div>
           )}
         </Card>
       ) : null}
 
-      <p className="text-sm text-gray-500">
-        <Link href="/savings" className="font-medium text-brand-700 hover:underline">Back to savings</Link>
+      <p className="text-sm text-muted">
+        <Link href="/savings" className="font-medium text-accent-600 hover:underline">Back to savings</Link>
       </p>
     </div>
   );

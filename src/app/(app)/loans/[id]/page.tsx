@@ -60,14 +60,14 @@ export default async function LoanDetailPage({ params }: { params: Promise<{ id:
 
       <Card title="Terms">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <div><dt className="text-gray-500">Purpose</dt><dd className="text-gray-900">{loan.purpose ?? "—"}</dd></div>
-          <div><dt className="text-gray-500">Due date</dt><dd className="text-gray-900">{loan.dueOn ?? "—"}</dd></div>
-          <div><dt className="text-gray-500">Disbursed on</dt><dd className="text-gray-900">{loan.disbursedOn ?? "Not yet"}</dd></div>
-          <div><dt className="text-gray-500">Penalty accrued</dt><dd className="text-gray-900">{formatKes(loan.penaltyAccrued)}</dd></div>
+          <div><dt className="text-muted">Purpose</dt><dd className="text-ink">{loan.purpose ?? "—"}</dd></div>
+          <div><dt className="text-muted">Due date</dt><dd className="text-ink">{loan.dueOn ?? "—"}</dd></div>
+          <div><dt className="text-muted">Disbursed on</dt><dd className="text-ink">{loan.disbursedOn ?? "Not yet"}</dd></div>
+          <div><dt className="text-muted">Penalty accrued</dt><dd className="text-ink">{formatKes(loan.penaltyAccrued)}</dd></div>
           {loan.type === "uwezo" && loan.welfareContributionRequired ? (
             <div className="sm:col-span-2">
-              <dt className="text-gray-500">Welfare contribution required</dt>
-              <dd className="text-gray-900">{formatKes(loan.welfareContributionRequired)}</dd>
+              <dt className="text-muted">Welfare contribution required</dt>
+              <dd className="text-ink">{formatKes(loan.welfareContributionRequired)}</dd>
             </div>
           ) : null}
         </dl>
@@ -81,10 +81,10 @@ export default async function LoanDetailPage({ params }: { params: Promise<{ id:
             <Table head={["Member", "Vote", "Comment", "When"]}>
               {votes.map((v, i) => (
                 <tr key={i}>
-                  <td className="py-2 pr-4 text-gray-700">{v.name ?? "—"}</td>
+                  <td className="py-2 pr-4 text-body">{v.name ?? "—"}</td>
                   <td className="py-2 pr-4 capitalize">{v.vote}</td>
-                  <td className="py-2 pr-4 text-gray-600">{v.comment ?? "—"}</td>
-                  <td className="py-2 text-gray-500">{new Date(v.votedAt).toLocaleDateString("en-KE")}</td>
+                  <td className="py-2 pr-4 text-body">{v.comment ?? "—"}</td>
+                  <td className="py-2 text-muted">{new Date(v.votedAt).toLocaleDateString("en-KE")}</td>
                 </tr>
               ))}
             </Table>
@@ -99,10 +99,10 @@ export default async function LoanDetailPage({ params }: { params: Promise<{ id:
           <Table head={["Date", "Amount", "Method", "Reference"]}>
             {repayments.map((r) => (
               <tr key={r.id}>
-                <td className="py-2 pr-4 text-gray-600">{r.repaymentDate}</td>
+                <td className="py-2 pr-4 text-body">{r.repaymentDate}</td>
                 <td className="py-2 pr-4"><Money value={r.amount} /></td>
-                <td className="py-2 pr-4 capitalize text-gray-700">{r.paymentMethod}</td>
-                <td className="py-2 text-gray-500">{r.referenceNumber ?? "—"}</td>
+                <td className="py-2 pr-4 capitalize text-body">{r.paymentMethod}</td>
+                <td className="py-2 text-muted">{r.referenceNumber ?? "—"}</td>
               </tr>
             ))}
           </Table>

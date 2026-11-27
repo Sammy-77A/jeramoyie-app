@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { approvalThreshold } from "@/lib/services/loans";
 import { getAllSummaries } from "@/lib/finance-summary";
 import { formatKes } from "@/lib/money";
-import { Card, PageHeader } from "@/components/ui";
+import { Card, Empty, Stat, Status } from "@/components/ui";
 
 export const metadata = { title: "Admin overview" };
 
@@ -49,29 +49,24 @@ export default async function AdminOverview() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Office" subtitle="Group position at a glance." />
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {stats.map((s) => (
-          <Card key={s.label} title={s.label}>
-            <p className="text-xl font-bold text-gray-900">{s.value}</p>
-            {s.note ? <p className="mt-1 text-xs text-gray-500">{s.note}</p> : null}
-          </Card>
+          <Stat key={s.label} label={s.label} value={s.value} note={s.note} />
         ))}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Latest payments">
           {recentPayments.length === 0 ? (
-            <p className="text-sm text-gray-500">No payment attempts yet.</p>
+            <Empty>No payment attempts yet.</Empty>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ul className="divide-y divide-line text-sm">
               {recentPayments.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3">
-                  <span className="text-gray-700">
+                <li key={p.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <span className="text-body">
                     {formatKes(p.amount)} · {p.paymentType.replace(/_/g, " ")}
                   </span>
-                  <span className="text-xs capitalize text-gray-500">{p.status}</span>
+                  <Status value={p.status} />
                 </li>
               ))}
             </ul>
@@ -80,15 +75,15 @@ export default async function AdminOverview() {
 
         <Card title="Welfare awaiting decision">
           {recentWelfare.length === 0 ? (
-            <p className="text-sm text-gray-500">Nothing pending.</p>
+            <Empty>Nothing pending.</Empty>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ul className="divide-y divide-line text-sm">
               {recentWelfare.map((w) => (
-                <li key={w.id} className="flex items-center justify-between gap-3">
-                  <span className="text-gray-700">
-                    #{w.memberId} · {formatKes(w.amountRequested)}
+                <li key={w.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <span className="text-body">
+                    Member #{w.memberId} · {formatKes(w.amountRequested)}
                   </span>
-                  <Link href="/admin/welfare" className="text-xs font-medium text-brand-700 hover:underline">
+                  <Link href="/admin/welfare" className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-accent-600 hover:underline">
                     Review
                   </Link>
                 </li>
@@ -97,6 +92,22 @@ export default async function AdminOverview() {
           )}
         </Card>
       </div>
+
+      <Card title="Today’s jobs" subtitle="The four things the committee touches most.">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { href: "/admin/finance", label: "Record money in", note: "Cash, M-Pesa and adjustments" },
+            { href: "/admin/loans", label: "Approve loans", note: "Vote or disburse" },
+            { href: "/admin/attendance", label: "Mark the register", note: "Present, late, excused" },
+            { href: "/admin/announcements", label: "Post a notice", note: "Reaches every member" },
+          ].map((item) => (
+            <Link key={item.href} href={item.href} className="group border-t border-line pt-3 transition hover:border-ink">
+              <span className="block text-sm font-semibold text-ink group-hover:text-accent-600">{item.label}</span>
+              <span className="mt-1 block text-xs leading-relaxed text-body">{item.note}</span>
+            </Link>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 }

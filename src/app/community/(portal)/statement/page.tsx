@@ -1,6 +1,7 @@
 import { requireCustomer } from "@/lib/auth";
 import { customerBalance, customerLoanTotal, loansForCustomer, recentTransactions } from "@/lib/services/community";
 import { formatKes } from "@/lib/money";
+import { Empty, Stat, Status, Table } from "@/components/ui";
 
 export const metadata = { title: "Statement" };
 
@@ -14,88 +15,83 @@ export default async function CommunityStatementPage() {
   ]);
 
   return (
-    <div className="space-y-6 bg-white print:shadow-none">
-      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-gray-200 pb-4">
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Statement</h1>
-          <p className="mt-1 text-sm text-gray-600">
-            {customer.fullName} · {customer.phoneNumber}
-          </p>
+          <p className="jm-eyebrow">Statement of account</p>
+          <h1 className="jm-display mt-2 text-3xl">{customer.fullName}</h1>
+          <p className="mt-1 text-sm text-body">{customer.phoneNumber}</p>
         </div>
-        <p className="text-xs text-gray-500">Issued {new Date().toLocaleDateString("en-KE")}</p>
+        <p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-muted">
+          Issued {new Date().toLocaleDateString("en-KE")}
+        </p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-gray-200 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Savings balance</p>
-          <p className="mt-1 text-xl font-bold text-gray-900">{formatKes(balance)}</p>
-        </div>
-        <div className="rounded-lg border border-gray-200 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Loans outstanding</p>
-          <p className="mt-1 text-xl font-bold text-gray-900">{formatKes(loansTotal)}</p>
-        </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Stat label="Savings balance" value={formatKes(balance)} note="Held on your behalf" />
+        <Stat
+          label="Loans outstanding"
+          value={formatKes(loansTotal)}
+          note={loansTotal > 0 ? "Repayable to the community book" : "No loan balance"}
+          tone={loansTotal > 0 ? "accent" : "default"}
+        />
       </div>
 
-      <section>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Savings activity</h2>
-        <table className="mt-2 w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500">
-              <th className="py-2 pr-4 font-semibold">Date</th>
-              <th className="py-2 pr-4 font-semibold">Type</th>
-              <th className="py-2 pr-4 font-semibold">Amount</th>
-              <th className="py-2 font-semibold">Reference</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {transactions.length === 0 ? (
-              <tr><td colSpan={4} className="py-4 text-center text-gray-500">No activity yet.</td></tr>
-            ) : (
-              transactions.map((t) => (
+      <section className="jm-block">
+        <header className="border-b border-line px-6 py-4">
+          <h2 className="text-base font-semibold tracking-tight text-ink">Savings activity</h2>
+        </header>
+        <div className="px-6 py-5">
+          {transactions.length === 0 ? (
+            <Empty>No activity yet.</Empty>
+          ) : (
+            <Table head={["Date", "Type", { label: "Amount", align: "right" }, "Reference"]}>
+              {transactions.map((t) => (
                 <tr key={t.id}>
-                  <td className="py-2 pr-4 text-gray-600">{new Date(t.createdAt).toLocaleDateString("en-KE")}</td>
-                  <td className="py-2 pr-4 capitalize text-gray-700">{t.transactionType}</td>
-                  <td className="py-2 pr-4 text-gray-900">{formatKes(t.amount)}</td>
-                  <td className="py-2 text-gray-500">{t.referenceCode ?? "—"}</td>
+                  <td className="py-3 pr-5 text-body">{new Date(t.createdAt).toLocaleDateString("en-KE")}</td>
+                  <td className="py-3 pr-5 capitalize text-body">{t.transactionType}</td>
+                  <td className="jm-numeric py-3 pr-5 text-right text-ink">{formatKes(t.amount)}</td>
+                  <td className="py-3 text-muted">{t.referenceCode ?? "—"}</td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ))}
+            </Table>
+          )}
+        </div>
       </section>
 
-      <section>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Loans</h2>
-        <table className="mt-2 w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500">
-              <th className="py-2 pr-4 font-semibold">Taken</th>
-              <th className="py-2 pr-4 font-semibold">Principal</th>
-              <th className="py-2 pr-4 font-semibold">Repayable</th>
-              <th className="py-2 pr-4 font-semibold">Repaid</th>
-              <th className="py-2 font-semibold">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {loans.length === 0 ? (
-              <tr><td colSpan={5} className="py-4 text-center text-gray-500">No loans.</td></tr>
-            ) : (
-              loans.map(({ loan }) => (
+      <section className="jm-block">
+        <header className="border-b border-line px-6 py-4">
+          <h2 className="text-base font-semibold tracking-tight text-ink">Loans</h2>
+        </header>
+        <div className="px-6 py-5">
+          {loans.length === 0 ? (
+            <Empty>No loans.</Empty>
+          ) : (
+            <Table
+              head={[
+                "Taken",
+                { label: "Principal", align: "right" },
+                { label: "Repayable", align: "right" },
+                { label: "Repaid", align: "right" },
+                "Status",
+              ]}
+            >
+              {loans.map(({ loan }) => (
                 <tr key={loan.id}>
-                  <td className="py-2 pr-4 text-gray-600">{new Date(loan.createdAt).toLocaleDateString("en-KE")}</td>
-                  <td className="py-2 pr-4 text-gray-900">{formatKes(loan.amount)}</td>
-                  <td className="py-2 pr-4 text-gray-900">{formatKes(loan.totalRepayable)}</td>
-                  <td className="py-2 pr-4 text-gray-600">{formatKes(loan.amountRepaid)}</td>
-                  <td className="py-2 capitalize text-gray-700">{loan.status}</td>
+                  <td className="py-3 pr-5 text-body">{new Date(loan.createdAt).toLocaleDateString("en-KE")}</td>
+                  <td className="jm-numeric py-3 pr-5 text-right text-ink">{formatKes(loan.amount)}</td>
+                  <td className="jm-numeric py-3 pr-5 text-right text-ink">{formatKes(loan.totalRepayable)}</td>
+                  <td className="jm-numeric py-3 pr-5 text-right text-body">{formatKes(loan.amountRepaid)}</td>
+                  <td className="py-3"><Status value={loan.status} /></td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ))}
+            </Table>
+          )}
+        </div>
       </section>
 
-      <p className="text-xs text-gray-400">
-        Generated by Jeramoyie. Figures reflect records held by the office at the time of printing.
+      <p className="text-xs leading-relaxed text-muted">
+        Generated by Jeramoyie. Figures reflect the records held by the office at the time of printing.
       </p>
     </div>
   );

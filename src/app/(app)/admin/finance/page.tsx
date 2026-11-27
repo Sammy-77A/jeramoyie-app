@@ -7,7 +7,8 @@ import { recordManualPayment, repayableLoans, type PaymentPurpose } from "@/lib/
 import { logAdminAction } from "@/lib/services/audit";
 import { amountSchema, formToObject } from "@/lib/validation";
 import { formatKes } from "@/lib/money";
-import { Card, PageHeader, Table, buttonClass, inputClass, labelClass } from "@/components/ui";
+import { Alert, buttonClass, Card, inputClass, labelClass, Stat, Table } from "@/components/ui";
+import { getAllSummaries } from "@/lib/finance-summary";
 
 export const metadata = { title: "Finance" };
 
@@ -46,20 +47,36 @@ export default async function AdminFinancePage({
   await requireAdmin();
   const params = await searchParams;
 
-  const [people, recent] = await Promise.all([
+  const [people, recent, summaries] = await Promise.all([
     db.select().from(members).orderBy(members.name),
     db.select().from(normalSavings).orderBy(desc(normalSavings.createdAt)).limit(15),
+    getAllSummaries(),
   ]);
+
+  const savingsHeld = summaries.reduce((sum, s) => sum + s.normalSavingsBalance, 0);
+  const sharesHeld = summaries.reduce((sum, s) => sum + s.tableBankingBalance, 0);
+  const loansOut = summaries.reduce((sum, s) => sum + s.totalLoanOutstanding, 0);
+  const balanceFor = (id: number) =>
+    summaries.find((s) => s.memberId === id)?.normalSavingsBalance ?? 0;
 
   const selectedMemberId = Number(params.memberId ?? 0) || people[0]?.id;
   const openLoans = selectedMemberId ? await repayableLoans(selectedMemberId) : [];
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Finance" subtitle="Record money received at the meeting or by hand." />
+      {params.error ? <Alert tone="error">{params.error}</Alert> : null}
+      {params.ok ? <Alert tone="success">{params.ok}</Alert> : null}
 
-      {params.error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{params.error}</p> : null}
-      {params.ok ? <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">{params.ok}</p> : null}
+      <div className="grid gap-5 sm:grid-cols-3">
+        <Stat label="Savings held" value={formatKes(savingsHeld)} note="Across every member" />
+        <Stat label="Share capital" value={formatKes(sharesHeld)} note="Table banking book" />
+        <Stat
+          label="Loans outstanding"
+          value={formatKes(loansOut)}
+          note="Active and approved loans"
+          tone={loansOut > 0 ? "accent" : "default"}
+        />
+      </div>
 
       <Card title="Record a payment">
         <form action={recordPayment} className="grid gap-4 sm:grid-cols-2">
@@ -87,25 +104,39 @@ export default async function AdminFinancePage({
           </div>
           <div>
             <label className={labelClass} htmlFor="reference">Reference</label>
-            <input id="reference" name="reference" className={inputClass} placeholder="Receipt or meeting note" />
+            <input
+              id="reference"
+              name="reference"
+              className={inputClass}
+              placeholder="Receipt or meeting note (optional)"
+            />
           </div>
-          <div className="sm:col-span-2">
+          <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
             <button type="submit" className={buttonClass}>Record payment</button>
+            <p className="text-xs text-muted">Every entry writes a ledger row the member can see immediately.</p>
           </div>
         </form>
       </Card>
 
       <Card title="Latest savings entries">
-        <Table head={["Member", "Date", "Type", "Amount", "Balance"]}>
+        <Table
+          head={[
+            "Member",
+            "Date",
+            "Type",
+            { label: "Amount", align: "right" },
+            { label: "Current balance", align: "right" },
+          ]}
+        >
           {recent.map((r) => {
             const member = people.find((m) => m.id === r.memberId);
             return (
               <tr key={r.id}>
-                <td className="py-2 pr-4 text-gray-700">{member?.name ?? `#${r.memberId}`}</td>
-                <td className="py-2 pr-4 text-gray-600">{r.transactionDate}</td>
-                <td className="py-2 pr-4 capitalize text-gray-700">{r.transactionType}</td>
-                <td className="py-2 pr-4">{formatKes(r.amount)}</td>
-                <td className="py-2 text-gray-600">{r.balanceAfter ? formatKes(r.balanceAfter) : "—"}</td>
+                <td className="py-3 pr-5 text-body">{member?.name ?? `#${r.memberId}`}</td>
+                <td className="py-3 pr-5 text-body">{r.transactionDate}</td>
+                <td className="py-3 pr-5 capitalize text-body">{r.transactionType}</td>
+                <td className="jm-numeric py-3 pr-5 text-right text-ink">{formatKes(r.amount)}</td>
+                <td className="jm-numeric py-3 text-right text-body">{formatKes(balanceFor(r.memberId))}</td>
               </tr>
             );
           })}

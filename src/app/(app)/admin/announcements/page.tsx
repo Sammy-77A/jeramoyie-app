@@ -5,7 +5,7 @@ import { announcements } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { logAdminAction } from "@/lib/services/audit";
 import { formToObject } from "@/lib/validation";
-import { Card, PageHeader, Status, Table, buttonClass, inputClass, labelClass } from "@/components/ui";
+import { Alert, buttonClass, Card, inputClass, labelClass, PageHeader, Status, Table } from "@/components/ui";
 
 export const metadata = { title: "Announcements" };
 
@@ -44,10 +44,10 @@ export default async function AdminAnnouncementsPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Announcements" subtitle="Shown on every member's dashboard." />
+      <PageHeader compact title="Announcements" subtitle="Shown on every member's dashboard." />
 
-      {params.error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{params.error}</p> : null}
-      {params.ok ? <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">Announcement posted.</p> : null}
+      {params.error ? <Alert tone="error">{params.error}</Alert> : null}
+      {params.ok ? <Alert tone="success">Announcement posted.</Alert> : null}
 
       <Card title="New announcement">
         <form action={createAnnouncement} className="space-y-4">
@@ -77,10 +77,10 @@ export default async function AdminAnnouncementsPage({
         <Table head={["When", "Priority", "Title", "Message"]}>
           {rows.map((a) => (
             <tr key={a.id}>
-              <td className="py-2 pr-4 text-gray-600">{new Date(a.createdAt).toLocaleDateString("en-KE")}</td>
+              <td className="py-2 pr-4 text-body">{new Date(a.createdAt).toLocaleDateString("en-KE")}</td>
               <td className="py-2 pr-4"><Status value={a.priority === "normal" ? "approved" : a.priority === "urgent" ? "failed" : "pending"} /></td>
-              <td className="py-2 pr-4 font-medium text-gray-900">{a.title}</td>
-              <td className="py-2 text-gray-600">{a.message}</td>
+              <td className="py-2 pr-4 font-medium text-ink">{a.title}</td>
+              <td className="py-2 text-body">{a.message}</td>
             </tr>
           ))}
         </Table>
