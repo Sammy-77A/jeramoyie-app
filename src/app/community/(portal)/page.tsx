@@ -13,7 +13,7 @@ import {
 import { amountSchema, formToObject } from "@/lib/validation";
 import { collectionsAvailable } from "@/lib/payments";
 import { formatKes } from "@/lib/money";
-import { Alert, buttonClass, buttonOutlineClass, Card, Empty, inputClass, labelClass, Money, PageHeader, Status, Table } from "@/components/ui";
+import { Alert, buttonJadeClass, Card, Empty, inputClass, labelClass, Money, PageHeader, Stat, Status, Table } from "@/components/ui";
 
 export const metadata = { title: "Community account" };
 
@@ -84,22 +84,23 @@ export default async function CommunityDashboard({
 
       {params.error ? <Alert tone="error">{params.error}</Alert> : null}
       {params.ok ? (
-        <p className="rounded-none bg-accent-50 px-4 py-3 text-sm text-ink">
+        <Alert tone="success">
           {params.ok === "applied"
             ? "Application submitted for review."
             : params.ok === "repaid"
               ? "Repayment recorded."
               : "Withdrawal requested — the office will process it."}
-        </p>
+        </Alert>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Card title="Savings balance">
-          <p className="text-2xl font-bold text-ink">{formatKes(balance)}</p>
-        </Card>
-        <Card title="Loans outstanding">
-          <p className="text-2xl font-bold text-ink">{formatKes(loansTotal)}</p>
-        </Card>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Stat label="Savings balance" value={formatKes(balance)} note="Held on your behalf" tone="jade" />
+        <Stat
+          label="Loans outstanding"
+          value={formatKes(loansTotal)}
+          note={loansTotal > 0 ? "Repayable to the community book" : "No loan balance"}
+          tone={loansTotal > 0 ? "accent" : "default"}
+        />
       </div>
 
       <Card title="Products" subtitle={collectionsAvailable() ? undefined : "Payments are recorded by the office for now."}>
@@ -134,7 +135,7 @@ export default async function CommunityDashboard({
                 <label className={labelClass} htmlFor="amount">Amount (KSh)</label>
                 <input id="amount" name="amount" inputMode="decimal" required className={inputClass} />
               </div>
-              <button type="submit" className={buttonClass}>Apply</button>
+              <button type="submit" className={buttonJadeClass}>Apply</button>
             </form>
           </div>
         )}
@@ -175,7 +176,7 @@ export default async function CommunityDashboard({
               <label className={labelClass} htmlFor="repayAmount">Amount (KSh)</label>
               <input id="repayAmount" name="amount" inputMode="decimal" required className={inputClass} />
             </div>
-            <button type="submit" className={buttonClass}>Repay</button>
+            <button type="submit" className={buttonJadeClass}>Repay</button>
           </form>
         ) : null}
       </Card>
@@ -198,12 +199,16 @@ export default async function CommunityDashboard({
           </Table>
         )}
 
-        <form action={withdrawAction} className="mt-4 flex flex-wrap items-end gap-3 border-t border-line/70 pt-4">
+        <form
+          action={withdrawAction}
+          className="mt-4 grid gap-3 border-t border-line/70 pt-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end"
+        >
+          <div className="hidden sm:block" />
           <div>
-            <label className={labelClass} htmlFor="withdrawAmount">Request a withdrawal (KSh)</label>
+            <label className={labelClass} htmlFor="withdrawAmount">Amount (KSh)</label>
             <input id="withdrawAmount" name="amount" inputMode="decimal" required className={inputClass} />
           </div>
-          <button type="submit" className={buttonOutlineClass}>Request</button>
+          <button type="submit" className={buttonJadeClass}>Request withdrawal</button>
         </form>
       </Card>
     </div>

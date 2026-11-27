@@ -21,7 +21,7 @@ export default async function CommunityPortalLayout({ children }: { children: Re
             </span>
           </Link>
 
-          <nav aria-label="Account" className="ml-6 flex items-center gap-1">
+          <nav aria-label="Account" className="ml-6 hidden items-center gap-1 sm:flex">
             <Link
               href="/community"
               className="px-3 py-2 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted transition hover:text-ink"
@@ -47,6 +47,15 @@ export default async function CommunityPortalLayout({ children }: { children: Re
             </form>
           </div>
         </div>
+
+        <nav aria-label="Account, compact" className="flex gap-1 overflow-x-auto border-t border-line px-4 py-1 sm:hidden">
+          <Link href="/community" className="px-3 py-2 text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-muted">
+            Overview
+          </Link>
+          <Link href="/community/statement" className="px-3 py-2 text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-muted">
+            Statement
+          </Link>
+        </nav>
       </header>
 
       <main className="mx-auto max-w-[1020px] px-4 py-8 sm:px-6 sm:py-10">{children}</main>

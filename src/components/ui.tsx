@@ -113,7 +113,7 @@ export function Money({
 
 const STATUS_TONE: Record<string, string> = {
   pending: "text-gold-600 before:bg-gold-600",
-  approved: "text-ink before:bg-ink",
+  approved: "text-jade-600 before:bg-jade-600",
   active: "text-jade-600 before:bg-jade-600",
   completed: "text-muted before:bg-muted",
   paid: "text-jade-600 before:bg-jade-600",
@@ -238,6 +238,9 @@ export const labelClass =
 
 export const buttonClass =
   "inline-flex items-center justify-center gap-2 border border-accent-700 bg-accent-600 px-5 py-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-accent-700 disabled:cursor-not-allowed disabled:opacity-50";
+
+export const buttonJadeClass =
+  "inline-flex items-center justify-center gap-2 border border-jade-700 bg-jade-600 px-5 py-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-jade-700 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const buttonOutlineClass =
   "inline-flex items-center justify-center gap-2 border border-line-strong bg-surface px-5 py-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink transition hover:border-ink hover:bg-canvas";
