@@ -1,8 +1,9 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { loans, members, pendingPayments } from "@/db/schema";
 import { decimal } from "@/lib/money";
+import { env } from "@/lib/env";
 import { collectionsAvailable, getPaymentProvider, getProviderById, type PaymentEvent } from "@/lib/payments";
 import { applyRepayment, creditSavings, creditShares, creditWelfare, payWeekly } from "@/lib/services/ledger";
 import { notify } from "@/lib/notify";
@@ -12,7 +13,8 @@ export type PaymentPurpose =
   | "welfare"
   | "table_banking"
   | "weekly"
-  | "loan_repayment";
+  | "loan_repayment"
+  | "registration";
 
 /**
  * Ask the active provider to collect money. The provider is chosen by config,
@@ -50,6 +52,43 @@ export async function initiateCollection(input: {
   });
 
   return { reference: result.providerReference, message: result.message };
+}
+
+/**
+ * Registration fee. Unlike the other purposes this posts nothing to a ledger:
+ * paying it flips the member's `paid` flag, which unlocks savings and loans.
+ */
+export async function initiateRegistrationFee(member: { id: number; phone: string; paid: boolean }) {
+  if (member.paid) throw new Error("Your registration fee is already recorded");
+  if (!collectionsAvailable()) {
+    throw new Error("Online collection is not switched on. Ask an office bearer to record your fee.");
+  }
+
+  // Reuse a prompt that is still waiting instead of sending a second one.
+  const existing = await db
+    .select()
+    .from(pendingPayments)
+    .where(
+      and(
+        eq(pendingPayments.memberId, member.id),
+        eq(pendingPayments.paymentType, "registration"),
+        eq(pendingPayments.status, "pending"),
+      ),
+    )
+    .limit(1);
+  if (existing[0]) {
+    return {
+      reference: existing[0].checkoutRequestId,
+      message: "A fee request is already waiting — check your phone and approve it.",
+    };
+  }
+
+  return initiateCollection({
+    memberId: member.id,
+    phone: member.phone,
+    amount: env.MPESA_REG_FEE,
+    purpose: "registration",
+  });
 }
 
 /**
@@ -101,6 +140,23 @@ export async function handlePaymentWebhook(
   if (!memberId) return { handled: true, reason: "no member on payment" };
 
   const amount = event.amount ?? Number(payment.amount);
+
+  // The fee unlocks the account instead of moving money into a book.
+  if (payment.paymentType === "registration") {
+    await db.update(members).set({ paid: true, updatedAt: new Date() }).where(eq(members.id, memberId));
+    const [payer] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    if (payer) {
+      await notify(
+        { userType: "member", userId: payer.id, name: payer.name, email: payer.email },
+        "Registration complete",
+        `We received your registration fee${
+          event.receipt ? ` (${event.receipt})` : ""
+        }. Savings, loans and welfare are now open to you.`,
+        "approval",
+      );
+    }
+    return { handled: true, reason: "registration fee paid" };
+  }
 
   try {
     const memberPurposes: PaymentPurpose[] = [

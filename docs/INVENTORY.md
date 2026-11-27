@@ -9,7 +9,7 @@ Legend: **done** = built and verified · **next** = designed, not built yet
 
 | Legacy file(s) | Feature | Remaster route | Status |
 |---|---|---|---|
-| `signup.php`, `register.php`, `pending_registrations` | Register, pay membership fee, wait for activation | `/register`, `/pending` | done (fee flow next) |
+| `signup.php`, `register.php`, `pending_registrations` | Register, pay membership fee, wait for activation | `/register`, `/pending` | done (fee payable by M-Pesa or by the office) |
 | `login.php`, `logout.php` | Phone/email + password sign in, role and paid-up gating | `/login`, sign-out action | done |
 | `forgot-password.php`, `reset-password.php`, `verify_reset_wait.php` | Token reset flow | `/forgot-password`, `/reset-password` | next |
 | `profile.php`, `edit_profile.php` | Profile, payout preference | `/profile` | done |

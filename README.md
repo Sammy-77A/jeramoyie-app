@@ -48,6 +48,10 @@ Set three variables and the member pages start offering "Pay with M-Pesa":
 `PAYHERO_AUTH_TOKEN` is accepted instead of the pair when PayHero hands you a
 single pre-minted Basic token.
 
+The registration fee uses the same collection path: an unpaid member sees the
+fee on `/pending` and a successful callback flips `members.paid` instead of
+posting to a ledger, so the account unlocks without an office bearer.
+
 The adapter posts to `https://backend.payhero.co.ke/api/v2/payments`, stores the
 returned `CheckoutRequestID` on the payment row, and reconciles the callback
 (`response.CheckoutRequestID` → receipt, amount, result). When
