@@ -9,6 +9,7 @@ import { amountSchema, formToObject } from "@/lib/validation";
 import { formatKes } from "@/lib/money";
 import { Alert, buttonClass, Card, inputClass, labelClass, Stat, Table } from "@/components/ui";
 import { getAllSummaries } from "@/lib/finance-summary";
+import { messageOf } from "@/lib/errors";
 
 export const metadata = { title: "Finance" };
 
@@ -25,6 +26,9 @@ async function recordPayment(formData: FormData) {
   const admin = await requireAdmin();
   const data = formToObject(formData);
 
+  let ok: string | null = null;
+  let failure: string | null = null;
+
   try {
     const memberId = Number(data.memberId);
     const amount = amountSchema.parse(data.amount);
@@ -33,10 +37,13 @@ async function recordPayment(formData: FormData) {
 
     await recordManualPayment({ memberId, amount, purpose, reference: data.reference, loanId });
     await logAdminAction(admin.id, "Manual payment recorded", `member=${memberId} amount=${amount} purpose=${purpose}`);
-    redirect(`/admin/finance?ok=${encodeURIComponent(`${formatKes(amount)} recorded`)}`);
+    ok = `${formatKes(amount)} recorded`;
   } catch (error) {
-    redirect(`/admin/finance?error=${encodeURIComponent(error instanceof Error ? error.message : "Failed")}`);
+    failure = messageOf(error, "Failed");
   }
+
+  if (failure) redirect(`/admin/finance?error=${encodeURIComponent(failure)}`);
+  redirect(`/admin/finance?ok=${encodeURIComponent(ok ?? "")}`);
 }
 
 export default async function AdminFinancePage({

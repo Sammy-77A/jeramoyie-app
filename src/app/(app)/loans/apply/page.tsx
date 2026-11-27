@@ -6,6 +6,7 @@ import { applyForLoan, approvalThreshold, type LoanType } from "@/lib/services/l
 import { amountSchema, formToObject } from "@/lib/validation";
 import { formatKes } from "@/lib/money";
 import { Alert, buttonClass, buttonOutlineClass, Card, inputClass, labelClass, PageHeader } from "@/components/ui";
+import { messageOf } from "@/lib/errors";
 
 export const metadata = { title: "Apply for a loan" };
 
@@ -14,15 +15,20 @@ async function applyAction(formData: FormData) {
   const member = await requirePaidMember();
   const data = formToObject(formData);
 
+  let applied: number | null = null;
+  let failure: string | null = null;
+
   try {
     const type = (data.type as LoanType) ?? "normal";
     const amount = amountSchema.parse(data.amount);
     await applyForLoan({ memberId: member.id, type, amount, purpose: data.purpose });
-    const threshold = await approvalThreshold();
-    redirect(`/loans?applied=${threshold}`);
+    applied = await approvalThreshold();
   } catch (error) {
-    redirect(`/loans/apply?error=${encodeURIComponent(error instanceof Error ? error.message : "Could not submit")}`);
+    failure = messageOf(error, "Could not submit");
   }
+
+  if (failure) redirect(`/loans/apply?error=${encodeURIComponent(failure)}`);
+  redirect(`/loans?applied=${applied ?? ""}`);
 }
 
 export default async function ApplyLoanPage({

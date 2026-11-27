@@ -6,6 +6,7 @@ import { payoutsAvailable } from "@/lib/payments";
 import { logAdminAction } from "@/lib/services/audit";
 import { formatKes } from "@/lib/money";
 import { Alert, buttonClass, Card, Empty, PageHeader, Table } from "@/components/ui";
+import { messageOf } from "@/lib/errors";
 
 export const metadata = { title: "Dividends" };
 
@@ -14,26 +15,38 @@ async function distribute(formData: FormData) {
   const admin = await requireAdmin();
   const year = Number(formData.get("year")) || new Date().getFullYear();
 
+  let ok: string | null = null;
+  let failure: string | null = null;
+
   try {
     const result = await runDividends({ adminId: admin.id, cycleYear: year });
     await logAdminAction(admin.id, "Dividend run", `year=${year} total=${result.total}`);
-    redirect(`/admin/sharing?ok=${encodeURIComponent(`${result.total.toFixed(2)} across ${result.paid} members`)}`);
+    ok = `${result.total.toFixed(2)} across ${result.paid} members`;
   } catch (error) {
-    redirect(`/admin/sharing?error=${encodeURIComponent(error instanceof Error ? error.message : "Run failed")}`);
+    failure = messageOf(error, "Run failed");
   }
+
+  if (failure) redirect(`/admin/sharing?error=${encodeURIComponent(failure)}`);
+  redirect(`/admin/sharing?ok=${encodeURIComponent(ok ?? "")}`);
 }
 
 async function sendPayouts(formData: FormData) {
   "use server";
   const admin = await requireAdmin();
   const year = Number(formData.get("year")) || new Date().getFullYear();
+  let ok: string | null = null;
+  let failure: string | null = null;
+
   try {
     const result = await sendDividendPayouts({ cycleYear: year });
     await logAdminAction(admin.id, "Dividend payouts sent", `year=${year} sent=${result.sent} failed=${result.failed}`);
-    redirect(`/admin/sharing?ok=${encodeURIComponent(`${result.sent} sent, ${result.failed} failed, ${result.skipped} skipped`)}`);
+    ok = `${result.sent} sent, ${result.failed} failed, ${result.skipped} skipped`;
   } catch (error) {
-    redirect(`/admin/sharing?error=${encodeURIComponent(error instanceof Error ? error.message : "Payout failed")}`);
+    failure = messageOf(error, "Payout failed");
   }
+
+  if (failure) redirect(`/admin/sharing?error=${encodeURIComponent(failure)}`);
+  redirect(`/admin/sharing?ok=${encodeURIComponent(ok ?? "")}`);
 }
 
 export default async function AdminSharingPage({

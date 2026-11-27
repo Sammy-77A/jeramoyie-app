@@ -14,6 +14,7 @@ import { amountSchema, formToObject } from "@/lib/validation";
 import { collectionsAvailable } from "@/lib/payments";
 import { formatKes } from "@/lib/money";
 import { Alert, buttonJadeClass, Card, Empty, inputClass, labelClass, Money, PageHeader, Stat, Status, Table } from "@/components/ui";
+import { messageOf } from "@/lib/errors";
 
 export const metadata = { title: "Community account" };
 
@@ -21,6 +22,8 @@ async function borrowAction(formData: FormData) {
   "use server";
   const customer = await requireCustomer();
   const data = formToObject(formData);
+  let failure: string | null = null;
+
   try {
     const amount = amountSchema.parse(data.amount);
     await applyForCommunityLoan({
@@ -28,36 +31,46 @@ async function borrowAction(formData: FormData) {
       productId: Number(data.productId),
       amount,
     });
-    redirect("/community?ok=applied");
   } catch (error) {
-    redirect(`/community?error=${encodeURIComponent(error instanceof Error ? error.message : "Could not apply")}`);
+    failure = messageOf(error, "Could not apply");
   }
+
+  if (failure) redirect(`/community?error=${encodeURIComponent(failure)}`);
+  redirect("/community?ok=applied");
 }
 
 async function repayAction(formData: FormData) {
   "use server";
   const customer = await requireCustomer();
   const data = formToObject(formData);
+  let failure: string | null = null;
+
   try {
     const amount = amountSchema.parse(data.amount);
     await repayLoan({ loanId: Number(data.loanId), amount, method: "cash" });
-    redirect("/community?ok=repaid");
   } catch (error) {
-    redirect(`/community?error=${encodeURIComponent(error instanceof Error ? error.message : "Could not repay")}`);
+    failure = messageOf(error, "Could not repay");
   }
+
+  if (failure) redirect(`/community?error=${encodeURIComponent(failure)}`);
+  redirect("/community?ok=repaid");
 }
 
 async function withdrawAction(formData: FormData) {
   "use server";
   const customer = await requireCustomer();
   const data = formToObject(formData);
+  let failure: string | null = null;
+
   try {
     const amount = amountSchema.parse(data.amount);
     await requestWithdrawal({ customerId: customer.id, amount });
-    redirect("/community?ok=withdrawal");
   } catch (error) {
-    redirect(`/community?error=${encodeURIComponent(error instanceof Error ? error.message : "Could not request")}`);
+    failure = messageOf(error, "Could not request");
   }
+
+  if (failure) redirect(`/community?error=${encodeURIComponent(failure)}`);
+  redirect("/community?ok=withdrawal");
 }
 
 export default async function CommunityDashboard({

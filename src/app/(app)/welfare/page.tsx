@@ -4,6 +4,7 @@ import { createWelfareRequest, welfareBalance, welfareRequestsForMember, WELFARE
 import { amountSchema, formToObject } from "@/lib/validation";
 import { formatKes } from "@/lib/money";
 import { Alert, Card, Empty, Money, PageHeader, Stat, Status, Table, buttonClass, inputClass, labelClass } from "@/components/ui";
+import { messageOf } from "@/lib/errors";
 
 export const metadata = { title: "Welfare" };
 
@@ -11,6 +12,8 @@ async function requestAction(formData: FormData) {
   "use server";
   const member = await requirePaidMember();
   const data = formToObject(formData);
+  let failure: string | null = null;
+
   try {
     const amount = amountSchema.parse(data.amount);
     await createWelfareRequest({
@@ -19,10 +22,12 @@ async function requestAction(formData: FormData) {
       amount,
       description: data.description,
     });
-    redirect("/welfare?sent=1");
   } catch (error) {
-    redirect(`/welfare?error=${encodeURIComponent(error instanceof Error ? error.message : "Could not submit")}`);
+    failure = messageOf(error, "Could not submit");
   }
+
+  if (failure) redirect(`/welfare?error=${encodeURIComponent(failure)}`);
+  redirect("/welfare?sent=1");
 }
 
 export default async function WelfarePage({

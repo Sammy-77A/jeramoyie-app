@@ -26,6 +26,7 @@ import {
   labelClass,
 } from "@/components/ui";
 import { formatKes } from "@/lib/money";
+import { messageOf } from "@/lib/errors";
 
 export const metadata = { title: "Savings" };
 
@@ -62,15 +63,22 @@ async function depositAction(formData: FormData) {
   const member = await requirePaidMember();
   const data = formToObject(formData);
 
+  let sent: string | null = null;
+  let failure: string | null = null;
+
   try {
     const amount = amountSchema.parse(data.amount);
     const purpose = (data.purpose as PaymentPurpose) ?? "normal_savings";
     await initiateCollection({ memberId: member.id, phone: member.phone, amount, purpose });
-    revalidatePath("/savings");
-    redirect(`/savings?sent=${encodeURIComponent(amount.toFixed(2))}`);
+    sent = amount.toFixed(2);
   } catch (error) {
-    redirect(`/savings?error=${encodeURIComponent(error instanceof Error ? error.message : "Payment failed")}`);
+    // redirect() throws to navigate, so it must stay outside this try block.
+    failure = messageOf(error, "Payment failed");
   }
+
+  if (failure) redirect(`/savings?error=${encodeURIComponent(failure)}`);
+  revalidatePath("/savings");
+  redirect(`/savings?sent=${encodeURIComponent(sent ?? "")}`);
 }
 
 export default async function SavingsPage({

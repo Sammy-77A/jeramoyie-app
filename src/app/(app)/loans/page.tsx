@@ -8,6 +8,7 @@ import { amountSchema, formToObject } from "@/lib/validation";
 import { collectionsAvailable } from "@/lib/payments";
 import { formatKes } from "@/lib/money";
 import { Alert, Card, Empty, Money, PageHeader, Stat, Status, Table, buttonClass, buttonOutlineClass, inputClass, labelClass } from "@/components/ui";
+import { messageOf } from "@/lib/errors";
 
 export const metadata = { title: "Loans" };
 
@@ -15,14 +16,18 @@ async function repayAction(formData: FormData) {
   "use server";
   const member = await requirePaidMember();
   const data = formToObject(formData);
+  let failure: string | null = null;
+
   try {
     const amount = amountSchema.parse(data.amount);
     const loanId = Number(data.loanId);
     await initiateCollection({ memberId: member.id, phone: member.phone, amount, purpose: "loan_repayment", loanId });
-    redirect(`/loans?sent=1`);
   } catch (error) {
-    redirect(`/loans?error=${encodeURIComponent(error instanceof Error ? error.message : "Payment failed")}`);
+    failure = messageOf(error, "Payment failed");
   }
+
+  if (failure) redirect(`/loans?error=${encodeURIComponent(failure)}`);
+  redirect("/loans?sent=1");
 }
 
 export default async function LoansPage({

@@ -184,8 +184,14 @@ export const payheroProvider: PaymentProvider = {
 
     const resultCode = pickNumber(inner, "ResultCode", "result_code");
     const statusText = (pickString(inner, "Status", "status") ?? "").toLowerCase();
+
+    // The outer `status` is only a delivery flag — PayHero sends `true` for a
+    // cancelled payment too, so it must never be read as success. The result
+    // code is authoritative when present.
     const succeeded =
-      resultCode === 0 || statusText.startsWith("success") || root.status === true;
+      resultCode !== undefined
+        ? resultCode === 0
+        : ["success", "successful", "completed"].includes(statusText);
 
     return {
       providerReference,
