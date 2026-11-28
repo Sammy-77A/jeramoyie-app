@@ -1,12 +1,13 @@
 import { redirect } from "next/navigation";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { members } from "@/db/schema";
+import { members, sessions } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
+import { hashPassword, passwordProblems } from "@/lib/password";
 import { logAdminAction } from "@/lib/services/audit";
 import { getAllSummaries } from "@/lib/finance-summary";
 import { formatKes } from "@/lib/money";
-import { Card, PageHeader, Status, Table, buttonOutlineClass, inputClass, labelClass } from "@/components/ui";
+import { Alert, Card, PageHeader, Status, Table, buttonOutlineClass, buttonClass, inputClass, labelClass } from "@/components/ui";
 
 export const metadata = { title: "Members" };
 
@@ -39,13 +40,39 @@ async function searchMembers(formData: FormData) {
   redirect(q ? `/admin/members?q=${encodeURIComponent(q)}` : "/admin/members");
 }
 
+/**
+ * Office fallback for members with no email: set a password they can be told at
+ * the meeting. Every live session for that member is dropped.
+ */
+async function setMemberPassword(formData: FormData) {
+  "use server";
+  const admin = await requireAdmin();
+  const id = Number(formData.get("id"));
+  const password = String(formData.get("password") ?? "");
+
+  const problems = passwordProblems(password);
+  if (problems.length > 0) {
+    redirect(`/admin/members?passwordError=${encodeURIComponent(`Use a password with ${problems.join(", ")}.`)}`);
+  }
+
+  await db
+    .update(members)
+    .set({ passwordHash: await hashPassword(password), updatedAt: new Date() })
+    .where(eq(members.id, id));
+  await db.delete(sessions).where(and(eq(sessions.userId, id), eq(sessions.userType, "member")));
+  await logAdminAction(admin.id, "Member password reset by office", `member=${id}`);
+
+  redirect("/admin/members?passwordSet=1");
+}
+
 export default async function AdminMembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; passwordSet?: string; passwordError?: string }>;
 }) {
   const admin = await requireAdmin();
-  const { q } = await searchParams;
+  const params = await searchParams;
+  const { q } = params;
 
   const rows = await db.select().from(members).orderBy(desc(members.createdAt));
   const summaries = new Map((await getAllSummaries()).map((s) => [s.memberId, s]));
@@ -126,6 +153,53 @@ export default async function AdminMembersPage({
             );
           })}
         </Table>
+      </Card>
+
+      <Card
+        title="Set a member password"
+        subtitle="For members with no email on file. Tell them the password at the meeting; every open session is signed out."
+      >
+        {params.passwordSet ? (
+          <div className="mb-4">
+            <Alert tone="success">Password changed and sessions cleared.</Alert>
+          </div>
+        ) : null}
+        {params.passwordError ? (
+          <div className="mb-4">
+            <Alert tone="error">{params.passwordError}</Alert>
+          </div>
+        ) : null}
+        <form action={setMemberPassword} className="grid gap-3 sm:grid-cols-[1.4fr_1fr_auto] sm:items-end">
+          <div>
+            <label className={labelClass} htmlFor="passwordMember">
+              Member
+            </label>
+            <select id="passwordMember" name="id" className={inputClass} required>
+              {rows.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} · {m.phone}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="memberPassword">
+              New password
+            </label>
+            <input
+              id="memberPassword"
+              name="password"
+              type="text"
+              required
+              minLength={8}
+              className={inputClass}
+              placeholder="at least 8 characters"
+            />
+          </div>
+          <button type="submit" className={buttonClass}>
+            Set password
+          </button>
+        </form>
       </Card>
     </div>
   );
