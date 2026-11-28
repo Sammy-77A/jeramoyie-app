@@ -12,6 +12,37 @@ type Recipient = {
 };
 
 /**
+ * Plain email send, kept separate from `notify` so the office can prove the
+ * configuration works without creating a notification row.
+ */
+export async function sendEmail(input: {
+  to: string;
+  subject: string;
+  text: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  if (!emailConfigured) return { ok: false, error: "Email is not configured on this service" };
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from: env.MAIL_FROM, to: input.to, subject: input.subject, text: input.text }),
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      return { ok: false, error: `Rejected (${res.status}): ${body.slice(0, 160)}` };
+    }
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "network error" };
+  }
+}
+
+/**
  * One notification path for the whole app: the row always lands in the in-app
  * feed, and email is best-effort. A failed email must never fail the financial
  * operation that triggered it.

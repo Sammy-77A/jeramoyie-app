@@ -6,12 +6,40 @@ import { requireAdmin } from "@/lib/auth";
 import { approvalThreshold } from "@/lib/services/loans";
 import { getAllSummaries } from "@/lib/finance-summary";
 import { formatKes } from "@/lib/money";
-import { Card, Empty, Stat, Status } from "@/components/ui";
+import { redirect } from "next/navigation";
+import { emailConfigured } from "@/lib/env";
+import { sendEmail } from "@/lib/notify";
+import { Alert, buttonClass, Card, Empty, Stat, Status, inputClass, labelClass } from "@/components/ui";
 
 export const metadata = { title: "Admin overview" };
 
-export default async function AdminOverview() {
-  await requireAdmin();
+async function sendTestEmail(formData: FormData) {
+  "use server";
+  const admin = await requireAdmin();
+  const to = String(formData.get("to") ?? "").trim();
+
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
+    redirect(`/admin?email=${encodeURIComponent("Enter a valid address")}`);
+  }
+
+  const result = await sendEmail({
+    to,
+    subject: "Jeramoyie email test",
+    text: `This is a test from the Jeramoyie office console.
+
+Sent by ${admin.name}. If you can read this, notifications will reach members by email.`,
+  });
+
+  redirect(`/admin?email=${encodeURIComponent(result.ok ? "ok" : result.error ?? "failed")}`);
+}
+
+export default async function AdminOverview({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string }>;
+}) {
+  const admin = await requireAdmin();
+  const params = await searchParams;
 
   const [counts, sums, summaries, threshold, recentPayments, recentWelfare] = await Promise.all([
     db
@@ -92,6 +120,52 @@ export default async function AdminOverview() {
           )}
         </Card>
       </div>
+
+      <Card
+        title="Email"
+        subtitle={
+          emailConfigured
+            ? "Resend is configured — send a test to prove delivery."
+            : "Email is off until a Resend key is added to the service."
+        }
+      >
+        {params.email ? (
+          <div className="mb-4">
+            <Alert tone={params.email === "ok" ? "success" : "error"}>
+              {params.email === "ok" ? "Test email sent. Check the inbox (and spam) in a minute." : params.email}
+            </Alert>
+          </div>
+        ) : null}
+
+        {emailConfigured ? (
+          <form action={sendTestEmail} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div>
+              <label className={labelClass} htmlFor="to">
+                Send to
+              </label>
+              <input
+                id="to"
+                name="to"
+                type="email"
+                required
+                defaultValue={admin.email ?? ""}
+                placeholder="you@example.com"
+                className={inputClass}
+              />
+            </div>
+            <button type="submit" className={buttonClass}>
+              Send test
+            </button>
+          </form>
+        ) : (
+          <p className="text-sm leading-relaxed text-body">
+            Every notification still appears in the member&apos;s in-app feed. Add{" "}
+            <span className="font-semibold text-ink">RESEND_API_KEY</span> and{" "}
+            <span className="font-semibold text-ink">MAIL_FROM</span> in Render → Environment to turn email on;
+            this card then offers a test send.
+          </p>
+        )}
+      </Card>
 
       <Card title="Today’s jobs" subtitle="The four things the committee touches most.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
