@@ -60,6 +60,21 @@ returned `CheckoutRequestID` on the payment row, and reconciles the callback
 welfare) stay manual until a PayHero payout adapter is added — the UI says so
 instead of failing.
 
+## Backups
+
+`.github/workflows/db-backup.yml` dumps the database nightly (01:20 UTC) with
+`pg_dump`, gzips it, and keeps 30 days of artifacts. It fails the run if the
+`DATABASE_URL` secret is missing or the dump comes back suspiciously small.
+
+Restore a copy into a scratch database first, never straight over production:
+
+```bash
+gunzip -c jeramoyie-YYYY-MM-DD.sql.gz | psql "$SCRATCH_DATABASE_URL"
+```
+
+Neon also keeps its own restore history; the artifact is the copy you hold
+yourself.
+
 ## Getting started
 
 ```bash
