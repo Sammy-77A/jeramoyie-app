@@ -123,7 +123,7 @@ export default async function AdminMembersPage({
       <Card title="Find a member">
         <form action={searchMembers} className="flex flex-wrap items-end gap-3">
           <div className="min-w-[16rem] flex-1">
-            <label className={labelClass} htmlFor="q">Name, phone or ID</label>
+            <label className={labelClass} htmlFor="q">Name, phone or national ID</label>
             <input id="q" name="q" defaultValue={q ?? ""} className={inputClass} />
           </div>
           <button type="submit" className={buttonOutlineClass}>Search</button>
@@ -154,7 +154,10 @@ export default async function AdminMembersPage({
                     {m.role} · joined {m.joinedDate}
                   </p>
                 </td>
-                <td className="py-2 pr-4 text-body">{m.phone}</td>
+                <td className="py-2 pr-4 text-body">
+                  <p>{m.phone}</p>
+                  <p className="jm-numeric text-xs text-muted">ID {m.nationalId}</p>
+                </td>
                 <td className="jm-numeric py-2 pr-4 text-right text-body">{formatKes(s?.normalSavingsBalance ?? 0)}</td>
                 <td className="jm-numeric py-2 pr-4 text-right text-body">{formatKes(s?.tableBankingBalance ?? 0)}</td>
                 <td className="jm-numeric py-2 pr-4 text-right text-body">{formatKes(s?.totalLoanOutstanding ?? 0)}</td>

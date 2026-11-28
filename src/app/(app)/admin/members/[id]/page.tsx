@@ -58,7 +58,7 @@ export default async function AdminMemberPage({ params }: { params: Promise<{ id
       <PageHeader
         compact
         title={member.name}
-        subtitle={`${member.phone} · joined ${dateOf(member.joinedDate)} · ${member.role}`}
+        subtitle={`${member.phone} · ID ${member.nationalId} · joined ${dateOf(member.joinedDate)} · ${member.role}`}
         action={
           <Link href="/admin/members" className={buttonOutlineClass}>
             All members
@@ -112,6 +112,22 @@ export default async function AdminMemberPage({ params }: { params: Promise<{ id
             </div>
           ))}
         </div>
+      </Card>
+
+      <Card title="Identity" subtitle="What the register holds for this member.">
+        <dl className="grid gap-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["National ID", member.nationalId],
+            ["Phone", member.phone],
+            ["Email", member.email ?? "none on file"],
+            ["Joined", dateOf(member.joinedDate)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="jm-label">{label}</dt>
+              <dd className="jm-numeric mt-1 text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </Card>
 
       <Card title="Loans" subtitle="Every application, whatever the book.">
