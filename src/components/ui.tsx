@@ -159,7 +159,7 @@ export function Table({ head, children }: { head: HeadCell[]; children: React.Re
               return (
                 <th
                   key={`${label}-${i}`}
-                  className={`pb-3 pr-5 text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-muted last:pr-0 ${alignment}`}
+                  className={`pb-3 pr-4 text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-muted last:pr-0 ${alignment}`}
                 >
                   {label}
                 </th>

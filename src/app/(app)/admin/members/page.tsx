@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { members, sessions } from "@/db/schema";
@@ -146,7 +147,9 @@ export default async function AdminMembersPage({
             return (
               <tr key={m.id}>
                 <td className="py-2 pr-4">
-                  <p className="font-medium text-ink">{m.name}</p>
+                  <Link href={`/admin/members/${m.id}`} className="font-medium text-ink hover:text-accent-600 hover:underline">
+                    {m.name}
+                  </Link>
                   <p className="text-xs text-muted">
                     {m.role} · joined {m.joinedDate}
                   </p>
