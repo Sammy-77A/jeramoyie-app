@@ -7,7 +7,8 @@ import { recordManualPayment, repayableLoans, type PaymentPurpose } from "@/lib/
 import { logAdminAction } from "@/lib/services/audit";
 import { amountSchema, formToObject } from "@/lib/validation";
 import { formatKes } from "@/lib/money";
-import { Alert, buttonClass, Card, inputClass, labelClass, Stat, Table } from "@/components/ui";
+import Link from "next/link";
+import { Alert, buttonClass, buttonOutlineClass, Card, inputClass, labelClass, Stat, Table } from "@/components/ui";
 import { getAllSummaries } from "@/lib/finance-summary";
 import { messageOf } from "@/lib/errors";
 
@@ -83,6 +84,18 @@ export default async function AdminFinancePage({
           note="Active and approved loans"
           tone={loansOut > 0 ? "accent" : "default"}
         />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface px-5 py-4">
+        <div>
+          <p className="text-sm font-semibold text-ink">Starting from zero?</p>
+          <p className="mt-1 text-xs text-body">
+            Load what each member already holds, once, from the opening-balances screen.
+          </p>
+        </div>
+        <Link href="/admin/finance/opening" className={buttonOutlineClass}>
+          Opening balances
+        </Link>
       </div>
 
       <Card title="Record a payment">

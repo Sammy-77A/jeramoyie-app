@@ -60,6 +60,14 @@ returned `CheckoutRequestID` on the payment row, and reconciles the callback
 welfare) stay manual until a PayHero payout adapter is added — the UI says so
 instead of failing.
 
+## Opening balances
+
+Admin → Finance → Opening balances loads the cash and shares the group already
+holds. It is preview-first: nothing is written until the review table is
+confirmed, every amount lands as a ledger row described "Opening balance", and a
+member who already has one is skipped, so the page can be reopened safely. The
+run is written to the office audit log with the three totals.
+
 ## Backups
 
 `.github/workflows/db-backup.yml` dumps the database nightly (01:20 UTC) with
