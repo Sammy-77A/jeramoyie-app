@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { members, weeklyContributions } from "@/db/schema";
 import { isoWeek } from "@/lib/services/ledger";
 import { notify } from "@/lib/notify";
-import { env } from "@/lib/env";
+import { cronGuard } from "@/lib/cron-auth";
 
 /**
  * Weekly reminder: notify paid-up members who have no contribution recorded for
@@ -12,12 +12,8 @@ import { env } from "@/lib/env";
  * across runs, so schedule it once a week.
  */
 export async function GET(request: NextRequest) {
-  if (!env.CRON_SECRET) {
-    return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 });
-  }
-  if (request.nextUrl.searchParams.get("key") !== env.CRON_SECRET) {
-    return NextResponse.json({ error: "unauthorised" }, { status: 401 });
-  }
+  const rejected = cronGuard(request);
+  if (rejected) return rejected;
 
   const { week, year } = isoWeek();
 
