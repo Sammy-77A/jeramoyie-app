@@ -69,3 +69,24 @@ Expected:
   the Resend key and the same job starts sending email too.
 - If a run returns 500, the body carries the error message; check
   `Render → Logs` for the stack.
+
+## Keep-warm ping (free plan)
+
+Render sleeps a free service after about 15 minutes without traffic, so the
+first visitor of the morning waits up to a minute. A third job prevents that:
+
+| Field | Value |
+| --- | --- |
+| Title | `Jeramoyie keep awake` |
+| URL | `https://jeramoyie-e78p.onrender.com/api/ping` |
+| Schedule | every 10 minutes |
+| Headers | none — this endpoint is public by design |
+| Timeout | 60 s |
+
+The endpoint answers `OK` (2 bytes, `text/plain`, `no-store`) and touches no
+database, so it cannot slow the app or leak anything. It is the cheapest
+possible way to keep the container warm; `/api/health` works too but queries
+Postgres each time.
+
+One service running 24/7 uses roughly 730 of Render's 750 free instance hours
+per month, so this fits without a paid plan.
