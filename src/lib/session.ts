@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { and, eq, gt, lt } from "drizzle-orm";
-import { db } from "@/db";
+import { db, retryOnReset } from "@/db";
 import { sessions, type userType } from "@/db/schema";
 
 /**
@@ -58,11 +58,13 @@ export async function getSession(): Promise<SessionUser | null> {
   const token = jar.get(COOKIE_NAME)?.value;
   if (!token) return null;
 
-  const rows = await db
-    .select({ userType: sessions.userType, userId: sessions.userId })
-    .from(sessions)
-    .where(and(eq(sessions.id, hashToken(token)), gt(sessions.expiresAt, new Date())))
-    .limit(1);
+  const rows = await retryOnReset(() =>
+    db
+      .select({ userType: sessions.userType, userId: sessions.userId })
+      .from(sessions)
+      .where(and(eq(sessions.id, hashToken(token)), gt(sessions.expiresAt, new Date())))
+      .limit(1),
+  );
 
   return rows[0] ?? null;
 }

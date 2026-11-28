@@ -141,7 +141,10 @@ export default async function DashboardPage() {
             </ul>
           )}
           <p className="mt-4 border-t border-line pt-4 text-xs text-muted">
-            Manage how you are paid from <Link href="/profile" className={linkClass}>your profile</Link>.
+            <Link href="/notifications" className={linkClass}>
+              All alerts and read history
+            </Link>{" "}
+            · manage how you are paid from <Link href="/profile" className={linkClass}>your profile</Link>.
           </p>
         </Card>
       </div>

@@ -26,10 +26,12 @@ function initials(name: string): string {
 export function AppShell({
   member,
   voteCount = 0,
+  unreadCount = 0,
   children,
 }: {
   member: { name: string; role: string; isAdmin: boolean };
   voteCount?: number;
+  unreadCount?: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -88,6 +90,24 @@ export function AppShell({
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
+            <Link
+              href="/notifications"
+              aria-label={unreadCount > 0 ? `Alerts, ${unreadCount} unread` : "Alerts"}
+              className={`relative flex items-center gap-2 border px-3 py-2 text-[0.65rem] font-semibold uppercase tracking-[0.14em] transition ${
+                pathname.startsWith("/notifications")
+                  ? "border-accent-600 text-accent-600"
+                  : "border-line text-muted hover:border-ink hover:text-ink"
+              }`}
+            >
+              <span className="hidden sm:inline">Alerts</span>
+              {unreadCount > 0 ? (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center bg-accent-600 px-1 text-[0.6rem] font-semibold text-white">
+                  {unreadCount}
+                </span>
+              ) : (
+                <span className="sm:hidden">0</span>
+              )}
+            </Link>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold leading-tight text-ink">{member.name}</p>
               <p className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-muted">{member.role}</p>
