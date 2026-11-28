@@ -1,0 +1,56 @@
+name: Nightly database backup
+
+# Dumps the Neon database to a workflow artifact every night and keeps a month
+# of history. Restore with `gunzip -c jeramoyie-YYYY-MM-DD.sql.gz | psql "$DATABASE_URL"`.
+#
+# Needs one repository secret: DATABASE_URL (the pooled Neon connection string).
+
+on:
+  schedule:
+    - cron: "20 1 * * *" # 01:20 UTC, roughly 04:20 in Nairobi
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo sh -c 'echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/pgdg.gpg
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL secret is not set on this repository"
+            exit 1
+          fi
+          stamp="$(date -u +%Y-%m-%d)"
+          mkdir -p backup
+          pg_dump --no-owner --no-privileges --clean --if-exists "$DATABASE_URL" \
+            | gzip -9 > "backup/jeramoyie-$stamp.sql.gz"
+          bytes=$(stat -c%s "backup/jeramoyie-$stamp.sql.gz")
+          echo "dump size: $bytes bytes"
+          # A dump under 1 KB means the connection succeeded but nothing came back.
+          if [ "$bytes" -lt 1024 ]; then
+            echo "::error::dump is suspiciously small ($bytes bytes)"
+            exit 1
+          fi
+          # Prove it is readable SQL before it becomes the only copy.
+          gunzip -c "backup/jeramoyie-$stamp.sql.gz" | head -5
+
+      - name: Keep it
+        uses: actions/upload-artifact@v4
+        with:
+          name: jeramoyie-backup-${{ github.run_number }}
+          path: backup/*.sql.gz
+          retention-days: 30
+          if-no-files-found: error
