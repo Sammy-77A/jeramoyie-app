@@ -63,7 +63,12 @@ export interface PaymentProvider {
   queryCollection?(providerReference: string): Promise<PaymentEvent | null>;
   /** Translate a raw webhook body into a normalised event. */
   parseWebhook(payload: unknown): PaymentEvent | null;
-  /** Send money out (dividends, welfare). Optional per provider. */
+  /**
+   * Send money out (dividends, welfare). Optional: no provider in use has one
+   * today, so dividends and welfare are recorded by hand from the office
+   * screens. Implementing this method is all a new provider has to add to make
+   * those screens offer a transfer button — see docs/PAYOUTS.md.
+   */
   sendPayout?(input: PayoutRequest): Promise<PayoutResult>;
 }
 

@@ -56,9 +56,14 @@ The adapter posts to `https://backend.payhero.co.ke/api/v2/payments`, stores the
 returned `CheckoutRequestID` on the payment row, and reconciles the callback
 (`response.CheckoutRequestID` → receipt, amount, result). When
 `PAYMENT_WEBHOOK_SECRET` is set, the callback URL it registers carries
-`?key=<secret>`; the shared webhook route enforces it. Payouts (dividends,
-welfare) stay manual until a PayHero payout adapter is added — the UI says so
-instead of failing.
+`?key=<secret>`; the shared webhook route enforces it.
+
+Money out is recorded by hand. PayHero publishes no send-money endpoint, so
+**Office → Dividends** and **Office → Welfare** ask the treasurer to type the
+M-Pesa code (or a cash note) and record the payment; that stores the reference,
+writes an audit row and notifies the member. If a provider that supports
+transfers is connected later, the same screens grow a send button without any
+other change. Full runbook and the adapter contract: [docs/PAYOUTS.md](docs/PAYOUTS.md).
 
 ## Opening balances
 
@@ -131,7 +136,8 @@ same `drizzle-kit migrate`.
   approval; the **Loan Chairperson** may approve instantly.
 - Penalties: **10%** accrues after 3 months on active loans.
 - Dividends: distributed in proportion to `savings + paid weekly contributions`,
-  paid by M-Pesa B2C, cash or reinvested into savings.
+  paid by M-Pesa, cash or reinvested into savings, and each payout is recorded
+  by the office with its reference.
 - Registration is only useful once the membership fee is received.
 
 ## Layout

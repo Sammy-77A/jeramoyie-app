@@ -5,6 +5,7 @@ import { members, welfareRequests } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { decideWelfareRequest, markWelfarePaid, WELFARE_LABELS } from "@/lib/services/welfare";
 import { sendWelfarePayout } from "@/lib/services/payouts";
+import { payoutsAvailable } from "@/lib/payments";
 import { logAdminAction } from "@/lib/services/audit";
 import { notify } from "@/lib/notify";
 import { formatKes } from "@/lib/money";
@@ -48,8 +49,23 @@ async function act(formData: FormData) {
       redirect(`/admin/welfare?error=${encodeURIComponent(error instanceof Error ? error.message : "Payout failed")}`);
     }
   } else if (action === "pay") {
-    await markWelfarePaid({ id, adminId: admin.id, method: String(formData.get("method") ?? "cash") });
-    await logAdminAction(admin.id, "Welfare paid", `request=${id}`);
+    const method = String(formData.get("method")) === "mpesa" ? "mpesa" : "cash";
+    const reference = String(formData.get("reference") ?? "").trim().slice(0, 40);
+    await markWelfarePaid({ id, adminId: admin.id, method, reference });
+    await logAdminAction(admin.id, "Welfare paid", `request=${id} method=${method} ref=${reference || "-"}`);
+
+    const amount = request.amountApproved ?? request.amountRequested;
+    const [member] = await db.select().from(members).where(eq(members.id, request.memberId)).limit(1);
+    if (member) {
+      await notify(
+        { userType: "member", userId: member.id, name: member.name, email: member.email },
+        "Welfare payment sent",
+        `${formatKes(amount)} for your ${(WELFARE_LABELS[request.requestType] ?? request.requestType).toLowerCase()} claim was paid by ${
+          method === "mpesa" ? "M-Pesa" : "cash"
+        }${reference ? ` (reference ${reference})` : ""}.`,
+        "payment",
+      ).catch(() => undefined);
+    }
   }
 
   redirect("/admin/welfare?ok=1");
@@ -110,19 +126,38 @@ export default async function AdminWelfarePage({
                     ) : null}
                     {request.status === "approved" ? (
                       <>
-                      <form action={act}>
-                        <input type="hidden" name="id" value={request.id} />
-                        <input type="hidden" name="action" value="pay" />
-                        <input type="hidden" name="method" value="cash" />
-                        <button className={buttonClass + " !px-3 !py-1 !text-xs"}>Mark paid</button>
-                      </form>
-                      <form action={act}>
-                        <input type="hidden" name="id" value={request.id} />
-                        <input type="hidden" name="action" value="pay-mpesa" />
-                        <button className="rounded-none border border-accent-200 px-3 py-1 text-xs font-semibold text-accent-600 hover:bg-accent-50">
-                          Pay by transfer
-                        </button>
-                      </form>
+                        <form action={act} className="flex flex-wrap items-center justify-end gap-2">
+                          <input type="hidden" name="id" value={request.id} />
+                          <input type="hidden" name="action" value="pay" />
+                          <label className="sr-only" htmlFor={`wmethod-${request.id}`}>Method</label>
+                          <select
+                            id={`wmethod-${request.id}`}
+                            name="method"
+                            defaultValue="cash"
+                            className="border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+                          >
+                            <option value="cash">Cash</option>
+                            <option value="mpesa">M-Pesa</option>
+                          </select>
+                          <label className="sr-only" htmlFor={`wref-${request.id}`}>Reference</label>
+                          <input
+                            id={`wref-${request.id}`}
+                            name="reference"
+                            placeholder="Code or note"
+                            maxLength={40}
+                            className="w-32 border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+                          />
+                          <button className={buttonClass + " !px-3 !py-1.5 text-[0.62rem]"}>Record payment</button>
+                        </form>
+                        {payoutsAvailable() ? (
+                          <form action={act}>
+                            <input type="hidden" name="id" value={request.id} />
+                            <input type="hidden" name="action" value="pay-mpesa" />
+                            <button className="border border-line px-3 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-muted hover:text-ink">
+                              Send by provider
+                            </button>
+                          </form>
+                        ) : null}
                       </>
                     ) : null}
                   </div>

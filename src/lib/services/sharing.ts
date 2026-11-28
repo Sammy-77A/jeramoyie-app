@@ -101,12 +101,49 @@ export async function shareOutForYear(cycleYear: number) {
   return db.select().from(shareOutHistory).where(eq(shareOutHistory.cycleYear, cycleYear));
 }
 
-/** Members of the run who chose M-Pesa still need a B2C payout. */
+/** Members of the run who still need their money handed over. */
 export async function pendingPayouts(cycleYear: number) {
   return db
-    .select()
+    .select({
+      payout: shareOutHistory,
+      name: members.name,
+      phone: members.phone,
+    })
     .from(shareOutHistory)
-    .where(and(eq(shareOutHistory.cycleYear, cycleYear), eq(shareOutHistory.payoutStatus, "pending")));
+    .leftJoin(members, eq(members.id, shareOutHistory.memberId))
+    .where(and(eq(shareOutHistory.cycleYear, cycleYear), eq(shareOutHistory.payoutStatus, "pending")))
+    .orderBy(shareOutHistory.memberId);
+}
+
+/**
+ * Pays a dividend by hand: cash at the meeting or an M-Pesa transfer the
+ * treasurer made from the phone. PayHero publishes no send-money API, so this
+ * is the only payout path today; a future provider would replace the reference
+ * capture, not the records.
+ */
+export async function settleDividendPayout(input: {
+  payoutId: number;
+  adminId: number;
+  method: "cash" | "mpesa";
+  reference: string;
+}): Promise<{ memberId: number; amount: number }> {
+  const rows = await db.select().from(shareOutHistory).where(eq(shareOutHistory.id, input.payoutId)).limit(1);
+  const payout = rows[0];
+  if (!payout) throw new Error("Payout not found");
+  if (payout.payoutStatus === "completed") throw new Error("Already marked paid");
+
+  await db
+    .update(shareOutHistory)
+    .set({
+      payoutStatus: "completed",
+      payoutMethod: input.method,
+      transactionReference: input.reference.trim() || null,
+      processedBy: input.adminId,
+      shareOutDate: new Date(),
+    })
+    .where(eq(shareOutHistory.id, input.payoutId));
+
+  return { memberId: payout.memberId, amount: Number(payout.amountPaid) };
 }
 
 export async function activeMemberCount(): Promise<number> {
