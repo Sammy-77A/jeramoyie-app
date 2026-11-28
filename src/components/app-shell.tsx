@@ -10,6 +10,7 @@ const NAV = [
   { href: "/loans", label: "Loans" },
   { href: "/loans/vote", label: "Vote" },
   { href: "/welfare", label: "Welfare" },
+  { href: "/statement", label: "Statement" },
   { href: "/profile", label: "Profile" },
 ];
 
@@ -39,7 +40,7 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-[1180px] items-center gap-6 px-4 py-3 sm:px-6">
           <Link href="/dashboard" className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center bg-accent-600 text-lg font-semibold text-white">
@@ -127,9 +128,9 @@ export function AppShell({
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:px-0 print:py-0">{children}</main>
 
-      <footer className="mt-10 border-t border-line bg-ink">
+      <footer className="mt-10 border-t border-line bg-ink print:hidden">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3 px-4 py-5 text-[0.65rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">
           <span>© {new Date().getFullYear()} Jeramoyie</span>
           <span className="ml-auto">Member-owned · Every shilling accounted for</span>

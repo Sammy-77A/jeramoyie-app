@@ -151,6 +151,29 @@ table {
   .no-print {
     display: none !important;
   }
+  /* Statements read as paper: no shadows, borders dark enough to photocopy. */
+  .jm-block {
+    box-shadow: none !important;
+    border-color: #9aa0a6 !important;
+    break-inside: avoid;
+  }
+  .print-page {
+    max-width: none;
+    padding: 0;
+  }
+  table {
+    font-size: 11px;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
 }
 
 /* Native selects keep the same box as text inputs */

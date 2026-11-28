@@ -152,7 +152,7 @@ export default async function DashboardPage() {
             { href: "/savings", label: "Savings & shares", note: "Balances, history, weekly contributions" },
             { href: "/loans/apply", label: "Apply for a loan", note: `Up to ${formatKes(limit)} on the normal book` },
             { href: "/welfare", label: "Welfare", note: "Request support or check your cover" },
-            { href: "/profile", label: "Profile & payouts", note: "Contact details and payout method" },
+            { href: "/statement", label: "Statement", note: "Print your position for the meeting" },
           ].map((item) => (
             <Link
               key={item.href}
