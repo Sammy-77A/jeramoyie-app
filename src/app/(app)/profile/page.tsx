@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { members } from "@/db/schema";
 import { requireMember } from "@/lib/auth";
+import { sendEmail } from "@/lib/notify";
 import { hashPassword, verifyPassword, passwordProblems } from "@/lib/password";
 import { amountSchema, formToObject, emailSchema, loginSchema } from "@/lib/validation";
 import { Alert, buttonClass, Card, inputClass, labelClass, PageHeader } from "@/components/ui";
@@ -21,6 +22,41 @@ async function preferenceAction(formData: FormData) {
     .set({ payoutPreference: payout as "mpesa" | "cash" | "savings", updatedAt: new Date() })
     .where(eq(members.id, member.id));
   redirect("/profile?ok=preference");
+}
+
+async function emailAction(formData: FormData) {
+  "use server";
+  const member = await requireMember();
+  const raw = String(formData.get("email") ?? "").trim();
+
+  if (raw === "") {
+    await db.update(members).set({ email: null, updatedAt: new Date() }).where(eq(members.id, member.id));
+    redirect("/profile?ok=email");
+  }
+
+  const parsed = emailSchema.safeParse(raw);
+  if (!parsed.success) redirect("/profile?error=Enter a valid email address");
+
+  const email = String(parsed.data).toLowerCase();
+  const clash = await db.select({ id: members.id }).from(members).where(eq(members.email, email)).limit(1);
+  if (clash[0] && clash[0].id !== member.id) {
+    redirect("/profile?error=That address is already on another member's account");
+  }
+
+  await db.update(members).set({ email, updatedAt: new Date() }).where(eq(members.id, member.id));
+
+  // Tell the new address it is now the notification inbox for this account.
+  await sendEmail({
+    to: email,
+    subject: "Jeramoyie email added",
+    text: `Hi ${member.name.split(" ")[0]},
+
+This address is now the notification inbox for your Jeramoyie account. Password resets, payment receipts and weekly reminders will arrive here.
+
+If this was not you, tell an office bearer.`,
+  }).catch(() => undefined);
+
+  redirect("/profile?ok=email");
 }
 
 async function passwordAction(formData: FormData) {
@@ -64,6 +100,7 @@ export default async function ProfilePage({
       {params.error ? <Alert tone="error">{params.error}</Alert> : null}
       {params.ok === "password" ? <p className="rounded-none bg-accent-50 px-4 py-3 text-sm text-ink">Password updated.</p> : null}
       {params.ok === "preference" ? <p className="rounded-none bg-accent-50 px-4 py-3 text-sm text-ink">Payout preference saved.</p> : null}
+      {params.ok === "email" ? <p className="rounded-none bg-accent-50 px-4 py-3 text-sm text-ink">Email saved. Notifications will now reach you there.</p> : null}
 
       <Card title="Details">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -74,6 +111,31 @@ export default async function ProfilePage({
           <div><dt className="text-muted">Role</dt><dd className="font-medium text-ink">{member.role}</dd></div>
           <div><dt className="text-muted">Joined</dt><dd className="font-medium text-ink">{member.joinedDate}</dd></div>
         </dl>
+      </Card>
+
+      <Card title="Email for notifications" subtitle="Used for password resets, payment receipts and weekly reminders.">
+        <form action={emailAction} className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[16rem] flex-1">
+            <label className={labelClass} htmlFor="email">
+              Email address
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              defaultValue={member.email ?? ""}
+              placeholder="you@example.com"
+              className={inputClass}
+              autoComplete="email"
+            />
+          </div>
+          <button type="submit" className={buttonClass}>
+            Save
+          </button>
+        </form>
+        <p className="mt-3 text-xs leading-relaxed text-muted">
+          Leave it empty to stop email and keep notifications only here in the app.
+        </p>
       </Card>
 
       <Card title="Payout preference" subtitle="How dividends and welfare payments reach you.">
