@@ -158,7 +158,7 @@ export default async function HomePage() {
             ))}
           </div>
         </section>
-        <section className="bg-ink">
+        <section className="bg-foot">
           <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-6 px-4 py-12 sm:px-6">
             <div>
               <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-white/50">
@@ -169,7 +169,7 @@ export default async function HomePage() {
               </h2>
             </div>
             <div className="flex flex-wrap gap-3 sm:ml-auto">
-              <Link href="/login" className="border border-white bg-white px-6 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ink transition hover:bg-white/90">
+              <Link href="/login" className="border border-white bg-white px-6 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-foot transition hover:bg-white/90">
                 Member sign in
               </Link>
               <Link href="/register" className="border border-white/40 px-6 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-white transition hover:border-white">
@@ -180,7 +180,7 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-line bg-ink">
+      <footer className="border-t border-line bg-foot">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3 px-4 py-5 text-[0.62rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">
           <span>© {new Date().getFullYear()} Jeramoyie</span>
           <span className="ml-auto flex flex-wrap items-center gap-5">
