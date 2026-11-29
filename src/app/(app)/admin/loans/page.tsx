@@ -87,7 +87,7 @@ export default async function AdminLoansPage({
         subtitle={`${threshold} approvals auto-approve. The Loan Chairperson can approve alone.`}
         action={
           <a href="/admin/loans/export" className={buttonOutlineClass}>
-            Export CSV
+            Export PDF
           </a>
         }
       />

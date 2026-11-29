@@ -70,7 +70,7 @@ export default async function AdminMembersPage({
         subtitle={`${rows.length} registered · role: ${admin.role}`}
         action={
           <a href="/admin/members/export" className={buttonOutlineClass}>
-            Export CSV
+            Export PDF
           </a>
         }
       />

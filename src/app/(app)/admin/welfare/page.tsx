@@ -93,7 +93,7 @@ export default async function AdminWelfarePage({
         subtitle="Decide claims and record payouts."
         action={
           <a href="/admin/welfare/export" className={buttonOutlineClass}>
-            Export CSV
+            Export PDF
           </a>
         }
       />

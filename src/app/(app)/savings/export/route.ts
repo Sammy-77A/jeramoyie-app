@@ -1,10 +1,10 @@
 import { requirePaidMember } from "@/lib/auth";
-import { recentSavings, recentShares, memberWeekly } from "@/lib/services/ledger";
-import { csvResponse, datedFilename, toCsv } from "@/lib/csv";
+import { memberWeekly, recentSavings, recentShares } from "@/lib/services/ledger";
+import { buildTablePdf, tableFilename } from "@/lib/table-pdf";
 
 export const dynamic = "force-dynamic";
 
-/** A member's own rows, for anyone who keeps their own spreadsheet. */
+/** A member's own rows on paper, for anyone who keeps a record at home. */
 export async function GET() {
   const member = await requirePaidMember();
 
@@ -48,7 +48,27 @@ export async function GET() {
 
   rows.sort((a, b) => String(b[1]).localeCompare(String(a[1])));
 
-  const csv = toCsv(["Book", "Date", "Type", "Amount", "Balance after", "Note"], rows);
+  const pdf = await buildTablePdf({
+    title: `Activity — ${member.name}`,
+    subtitle: `${member.phone} · savings, shares and weekly contributions`,
+    columns: [
+      { header: "Book", weight: 1.2 },
+      { header: "Date", weight: 1 },
+      { header: "Type", weight: 1 },
+      { header: "Amount (KSh)", weight: 1.2, align: "right", money: true },
+      { header: "Balance after (KSh)", weight: 1.4, align: "right", money: true },
+      { header: "Note", weight: 2.2 },
+    ],
+    rows,
+    footnote: "Newest first. Ask an office bearer to correct anything that looks wrong.",
+  });
+
   const slug = member.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return csvResponse(datedFilename(`jeramoyie-${slug}-activity`), csv);
+  return new Response(new Uint8Array(pdf), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${tableFilename(`jeramoyie-${slug}-activity`)}"`,
+      "Cache-Control": "no-store",
+    },
+  });
 }

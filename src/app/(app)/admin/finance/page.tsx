@@ -144,7 +144,7 @@ export default async function AdminFinancePage({
       >
         <p className="mb-4">
           <a href="/admin/finance/export" className={buttonOutlineClass}>
-            Export money book (CSV)
+            Export money book (PDF)
           </a>
         </p>
         <Table

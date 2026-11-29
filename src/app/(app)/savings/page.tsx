@@ -104,7 +104,7 @@ export default async function SavingsPage({
         subtitle="Your two books, welfare and weekly contributions in one place."
         action={
           <a href="/savings/export" className={buttonOutlineClass}>
-            Export CSV
+            Export PDF
           </a>
         }
       />
