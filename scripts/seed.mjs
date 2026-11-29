@@ -4,11 +4,11 @@
  *
  *   node scripts/seed.mjs
  */
-import postgres from "postgres";
+import { connect } from "./db.mjs";
 import bcrypt from "bcryptjs";
 
-const url = process.env.DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5433/postgres";
-const sql = postgres(url, { prepare: false, ssl: false, max: 1 });
+const sql = await connect();
+
 
 const PASSWORD = "Password123";
 const hash = await bcrypt.hash(PASSWORD, 12);

@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // PGlite loads WASM and reads files through `new URL(..., import.meta.url)`. Bundling it rewrites that URL into a
+  // foreign `URL` class, and Node's fs then rejects it ("Received an instance of URL"). Keep it, and the Postgres
+  // driver, out of the server bundle so they run from node_modules.
+  serverExternalPackages: ["@electric-sql/pglite", "postgres"],
+  turbopack: { root: __dirname },
   async redirects() {
     // Whatever people type, land on the real form.
     const aliases: Array<[string, string]> = [

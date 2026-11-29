@@ -3,12 +3,11 @@
  *   node scripts/ui-fixture.mjs          # create
  *   node scripts/ui-fixture.mjs --clean  # remove
  */
-import postgres from "postgres";
+import { connect } from "./db.mjs";
 import bcrypt from "bcryptjs";
 
-const url = process.env.DATABASE_URL;
-const local = /(^|\/\/)(localhost|127\.0\.0\.1)/.test(url);
-const sql = postgres(url, { prepare: false, ssl: local ? false : "require", max: 1 });
+const sql = await connect();
+
 const phone = "254799111222";
 
 if (process.argv.includes("--clean")) {

@@ -4,12 +4,11 @@
  *
  *   node scripts/dev-session.mjs 254700000002
  */
-import postgres from "postgres";
+import { connect } from "./db.mjs";
 import { createHash, randomBytes } from "node:crypto";
 
-const url = process.env.DATABASE_URL;
-const local = /(^|\/\/)(localhost|127\.0\.0\.1)/.test(url);
-const sql = postgres(url, { prepare: false, ssl: local ? false : "require", max: 1 });
+const sql = await connect();
+
 const phone = process.argv[2];
 const kind = process.argv[3] === "customer" ? "customer" : "member";
 

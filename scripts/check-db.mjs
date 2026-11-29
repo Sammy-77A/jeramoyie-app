@@ -1,7 +1,7 @@
-import postgres from "postgres";
+import { connect } from "./db.mjs";
 const url = process.env.DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5433/postgres";
 const isLocal = /(^|\/\/)(localhost|127\.0\.0\.1)/.test(url);
-const sql = postgres(url, { prepare: false, ssl: isLocal ? false : "require", max: 1 });
+const sql = await connect();
 try {
   const tables = await sql`select table_name from information_schema.tables where table_schema='public' and table_type='BASE TABLE' order by 1`;
   console.log("tables:", tables.length);
@@ -12,5 +12,5 @@ try {
 } catch (e) {
   console.error("ERR", e.message);
 } finally {
-  await sql.end({ timeout: 5 });
+  await sql.end();
 }

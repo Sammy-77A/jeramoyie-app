@@ -12,8 +12,7 @@
  * starts empty rather than carrying wrong balances.
  */
 import { readFileSync } from "node:fs";
-import postgres from "postgres";
-
+import { connect } from "./db.mjs";
 const path = process.argv[2];
 const apply = process.argv.includes("--apply");
 if (!path) {
@@ -184,7 +183,7 @@ if (!url) {
   process.exit(1);
 }
 const local = /(^|\/\/)(localhost|127\.0\.0\.1)/.test(url);
-const sql = postgres(url, { prepare: false, ssl: local ? false : "require", max: 1 });
+const sql = await connect();
 
 try {
   const existing = await sql`select phone, national_id from members`;

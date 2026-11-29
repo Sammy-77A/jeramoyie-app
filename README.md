@@ -93,14 +93,21 @@ yourself.
 ```bash
 npm install
 
-# local database: Postgres in WASM, exposed on 127.0.0.1:5433
-node scripts/dev-db.mjs            # keep this running in its own terminal
+# local database: PGlite (Postgres in WASM) opened in-process — no server to start
 
-cp .env.example .env.local         # then set SESSION_SECRET and DATABASE_URL
-npx drizzle-kit migrate
+cp .env.example .env.local         # then set SESSION_SECRET
+# DATABASE_URL=pglite:.pglite-data   (already the local default)
+
+npm run db:local                   # migrations, via a socket that starts and stops itself
 node scripts/seed.mjs              # 1 chairperson + 2 members
 npm run dev
 ```
+
+The app never talks to a database daemon in development: `src/db/index.ts` opens
+`.pglite-data` inside the Next server process. Only `drizzle-kit` needs the
+Postgres wire protocol, so `npm run db:local` boots a socket on 5433 for the
+length of one command. That also keeps the data directory open in exactly one
+process at a time.
 
 Seed accounts (password `Password123`):
 
@@ -122,7 +129,9 @@ same `drizzle-kit migrate`.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run db:generate` | Generate SQL from schema changes |
 | `npm run db:migrate` | Apply migrations |
-| `node scripts/dev-db.mjs` | Local PGlite Postgres on 5433 |
+| `npm run db:local` | Apply migrations to the local PGlite database |
+| `npm run db:push:local` | Push the schema to the local PGlite database |
+| `npm run db:studio:local` | Drizzle Studio over the local PGlite database |
 | `node scripts/reset-dev.mjs` | Truncate dev data |
 | `node scripts/seed.mjs` | Seed demo members and money |
 
@@ -139,6 +148,19 @@ same `drizzle-kit migrate`.
   paid by M-Pesa, cash or reinvested into savings, and each payout is recorded
   by the office with its reference.
 - Registration is only useful once the membership fee is received.
+
+## Troubleshooting
+
+**`write CONNECT_TIMEOUT` on /api/health or any page.** The old local setup ran
+PGlite behind `@electric-sql/pglite-socket` on port 5433. That server pins its
+internal query queue to "processing" when a query rejects, so a dev server killed
+mid-query left it permanently deaf: every later connection timed out, while a
+plain `node` script pointed at a fresh server worked. The app no longer uses a
+socket daemon, so this cannot happen — if the message appears, `DATABASE_URL`
+still points at a loopback Postgres; set it to `pglite:.pglite-data`.
+
+**500s from a route that reads an older column.** The local data directory is a
+snapshot of whenever you last migrated. `npm run db:local` brings it up to date.
 
 ## Layout
 

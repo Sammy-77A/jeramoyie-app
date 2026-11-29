@@ -6,15 +6,9 @@
  *
  * Without ADMIN_PASSWORD a random one is generated and printed once.
  */
-import postgres from "postgres";
+import { connect } from "./db.mjs";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
-
-const url = process.env.DATABASE_URL;
-if (!url) {
-  console.error("DATABASE_URL is not set");
-  process.exit(1);
-}
 
 const name = process.env.ADMIN_NAME ?? "";
 const rawPhone = process.env.ADMIN_PHONE ?? "";
@@ -42,9 +36,8 @@ if (!phone) {
 
 const password = process.env.ADMIN_PASSWORD ?? randomBytes(9).toString("base64url");
 const nationalId = process.env.ADMIN_NATIONAL_ID ?? String(Date.now()).slice(-8);
-const isLocal = /(^|\/\/)(localhost|127\.0\.0\.1)/.test(url);
 
-const sql = postgres(url, { prepare: false, ssl: isLocal ? false : "require", max: 1 });
+const sql = await connect();
 const hash = await bcrypt.hash(password, 12);
 
 const existing = await sql`select id from members where phone = ${phone} limit 1`;
