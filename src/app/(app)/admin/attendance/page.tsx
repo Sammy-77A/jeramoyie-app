@@ -1,27 +1,12 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { activeMembers, attendanceForDate, createMeeting, listMeetings, recordAttendance } from "@/lib/services/meetings";
+import { activeMembers, attendanceForDate, listMeetings, recordAttendance } from "@/lib/services/meetings";
 import { logAdminAction } from "@/lib/services/audit";
 import { formToObject } from "@/lib/validation";
-import { Alert, buttonClass, Card, inputClass, labelClass, PageHeader, Status, Table } from "@/components/ui";
+import { Alert, buttonClass, Card, inputClass, labelClass, PageHeader, Status, Table, linkClass } from "@/components/ui";
 
-export const metadata = { title: "Meetings & attendance" };
-
-async function newMeeting(formData: FormData) {
-  "use server";
-  const admin = await requireAdmin();
-  const data = formToObject(formData);
-  const date = data.meetingDate || new Date().toISOString().slice(0, 10);
-  await createMeeting({
-    meetingDate: date,
-    meetingType: (data.meetingType as "weekly" | "special" | "annual_general") ?? "weekly",
-    venue: data.venue,
-    agenda: data.agenda,
-    createdBy: admin.id,
-  });
-  await logAdminAction(admin.id, "Meeting created", date);
-  redirect(`/admin/attendance?date=${date}`);
-}
+export const metadata = { title: "Attendance" };
 
 async function saveRegister(formData: FormData) {
   "use server";
@@ -70,7 +55,16 @@ export default async function AdminAttendancePage({
 
   return (
     <div className="space-y-6">
-      <PageHeader compact title="Meetings & attendance" subtitle="One register per meeting date." />
+      <PageHeader
+        compact
+        title="Attendance register"
+        subtitle="One register per date. Schedule the meeting itself from the meetings page."
+        action={
+          <Link href="/admin/meetings" className={linkClass}>
+            Meetings →
+          </Link>
+        }
+      />
 
       {params.error ? <Alert tone="error">{params.error}</Alert> : null}
       {params.ok ? <Alert tone="success">Register saved.</Alert> : null}
@@ -122,32 +116,15 @@ export default async function AdminAttendancePage({
         </Card>
 
         <div className="space-y-4">
-          <Card title="Schedule a meeting">
-            <form action={newMeeting} className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className={labelClass} htmlFor="mdate">Date</label>
-                  <input id="mdate" name="meetingDate" type="date" className={inputClass} />
-                </div>
-                <div>
-                  <label className={labelClass} htmlFor="mtype">Type</label>
-                  <select id="mtype" name="meetingType" className={inputClass}>
-                    <option value="weekly">Weekly</option>
-                    <option value="special">Special</option>
-                    <option value="annual_general">Annual general</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className={labelClass} htmlFor="venue">Venue</label>
-                <input id="venue" name="venue" className={inputClass} placeholder="Social hall" />
-              </div>
-              <div>
-                <label className={labelClass} htmlFor="agenda">Agenda</label>
-                <textarea id="agenda" name="agenda" rows={2} className={inputClass} />
-              </div>
-              <button type="submit" className={buttonClass}>Schedule</button>
-            </form>
+          <Card title="Meetings" subtitle="Agendas, minutes and chairperson/secretary live on their own page.">
+            <p className="text-sm text-body">
+              A register can be saved without a meeting, so apologies from an ad-hoc gathering are still counted.
+            </p>
+            <div className="mt-4">
+              <Link href="/admin/meetings" className={buttonClass}>
+                Open meetings
+              </Link>
+            </div>
           </Card>
 
           <Card title="Today's register">
