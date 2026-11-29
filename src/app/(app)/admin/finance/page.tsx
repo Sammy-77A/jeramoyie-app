@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { members, normalSavings } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
-import { recordManualPayment, repayableLoans, type PaymentPurpose } from "@/lib/services/payments";
+import { recordManualPayment, repayableLoans, stuckPayments, type PaymentPurpose } from "@/lib/services/payments";
 import { logAdminAction } from "@/lib/services/audit";
 import { amountSchema, formToObject } from "@/lib/validation";
 import { formatKes } from "@/lib/money";
@@ -55,10 +55,11 @@ export default async function AdminFinancePage({
   await requireAdmin();
   const params = await searchParams;
 
-  const [people, recent, summaries] = await Promise.all([
+  const [people, recent, summaries, stuck] = await Promise.all([
     db.select().from(members).orderBy(members.name),
     db.select().from(normalSavings).orderBy(desc(normalSavings.createdAt)).limit(15),
     getAllSummaries(),
+    stuckPayments(),
   ]);
 
   const savingsHeld = summaries.reduce((sum, s) => sum + s.normalSavingsBalance, 0);
@@ -74,6 +75,27 @@ export default async function AdminFinancePage({
     <div className="space-y-6">
       {params.error ? <Alert tone="error">{params.error}</Alert> : null}
       {params.ok ? <Alert tone="success">{params.ok}</Alert> : null}
+
+      {stuck.length > 0 ? (
+        <Card
+          title="Collected but not credited"
+          subtitle="The provider took the money, the ledger write failed. Record these by hand with the receipt as the reference."
+          tone="accent"
+        >
+          <Table head={["Member", "Received", { label: "Amount", align: "right" }, "Purpose", "Receipt", "Error"]}>
+            {stuck.map((row) => (
+              <tr key={row.id}>
+                <td className="py-2 pr-4 text-body">{row.memberName ?? `#${row.memberId ?? "—"}`}</td>
+                <td className="py-2 pr-4 text-body">{row.completedAt ? row.completedAt.toISOString().slice(0, 10) : "—"}</td>
+                <td className="jm-numeric py-2 pr-4 text-right text-ink">{formatKes(row.amount)}</td>
+                <td className="py-2 pr-4 capitalize text-body">{row.paymentType.replace(/_/g, " ")}</td>
+                <td className="jm-numeric py-2 pr-4 text-body">{row.mpesaReceipt ?? "—"}</td>
+                <td className="py-2 text-xs text-muted">{row.resultDesc}</td>
+              </tr>
+            ))}
+          </Table>
+        </Card>
+      ) : null}
 
       <div className="grid gap-5 sm:grid-cols-3">
         <Stat label="Savings held" value={formatKes(savingsHeld)} note="Across every member" />

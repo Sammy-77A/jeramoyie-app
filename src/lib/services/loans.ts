@@ -123,18 +123,25 @@ export async function castDecision(input: {
   if (!loan) throw new Error("Loan not found");
   if (loan.status !== "pending") throw new Error(`This loan is already ${loan.status}`);
 
+  // Nobody decides their own application, whatever their role. The old guard
+  // only checked this for non-admins, which let a Loan Chairperson approve
+  // their own loan outright.
+  if (loan.memberId === admin.id) throw new Error("You cannot decide your own application");
+
   if (!admin.isAdmin) {
     if (!admin.paid) throw new Error("Only paid-up members can vote on loans");
     if (!admin.isNative) throw new Error("Only native members vote on group loans");
-    if (loan.memberId === admin.id) throw new Error("You cannot vote on your own application");
   }
 
   // The Loan Chairperson can approve outright; everyone else votes.
   if (vote === "approve" && admin.role === "Loan Chairperson") {
-    await db
+    const approved = await db
       .update(loans)
       .set({ status: "approved", approvedBy: admin.id, approvalDate: new Date(), updatedAt: new Date() })
-      .where(eq(loans.id, loanId));
+      .where(and(eq(loans.id, loanId), eq(loans.status, "pending")))
+      .returning({ id: loans.id });
+    // Somebody decided it between the read above and this write.
+    if (approved.length === 0) throw new Error("This loan was already decided");
     await notifyApplicant(loan.id, loan.memberId, loan.type, loan.amount);
     return { status: "approved", approved: true, votes: 1, threshold: 1 };
   }
@@ -161,18 +168,23 @@ export async function castDecision(input: {
 
   // One objection must not kill an application the group has not decided on.
   if (vote === "reject" && rejections >= threshold) {
-    await db
+    const rejected = await db
       .update(loans)
       .set({ status: "rejected", rejectionReason: input.comment?.trim() || "Rejected by vote", updatedAt: new Date() })
-      .where(eq(loans.id, loanId));
+      .where(and(eq(loans.id, loanId), eq(loans.status, "pending")))
+      .returning({ id: loans.id });
+    if (rejected.length === 0) return { status: "decided", approved: false, votes: approvals, threshold };
     return { status: "rejected", approved: false, votes: approvals, threshold };
   }
 
   if (approvals >= threshold) {
-    await db
+    const approved = await db
       .update(loans)
       .set({ status: "approved", approvalDate: new Date(), updatedAt: new Date() })
-      .where(eq(loans.id, loanId));
+      .where(and(eq(loans.id, loanId), eq(loans.status, "pending")))
+      .returning({ id: loans.id });
+    // A concurrent vote already decided it; do not notify twice.
+    if (approved.length === 0) return { status: "decided", approved: false, votes: approvals, threshold };
     await notifyApplicant(loan.id, loan.memberId, loan.type, loan.amount);
     return { status: "approved", approved: true, votes: approvals, threshold };
   }

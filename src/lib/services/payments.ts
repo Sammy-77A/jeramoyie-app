@@ -1,11 +1,23 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { loans, members, pendingPayments } from "@/db/schema";
 import { decimal } from "@/lib/money";
 import { env } from "@/lib/env";
 import { collectionsAvailable, getPaymentProvider, getProviderById, type PaymentEvent } from "@/lib/payments";
-import { applyRepayment, creditSavings, creditShares, creditWelfare, payWeekly } from "@/lib/services/ledger";
+import {
+  applyRepayment,
+  applyRepaymentTx,
+  creditSavings,
+  creditSavingsTx,
+  creditShares,
+  creditSharesTx,
+  creditWelfare,
+  creditWelfareTx,
+  payWeekly,
+  payWeeklyTx,
+  type Tx,
+} from "@/lib/services/ledger";
 import { notify } from "@/lib/notify";
 
 export type PaymentPurpose =
@@ -118,89 +130,123 @@ export async function handlePaymentWebhook(
     await db
       .update(pendingPayments)
       .set({ status: "failed", resultDesc: event.message ?? "Payment failed" })
-      .where(eq(pendingPayments.id, payment.id));
+      .where(sql`${pendingPayments.id} = ${payment.id} and ${pendingPayments.status} = 'pending'`);
     return { handled: true, reason: "payment failed" };
   }
 
-  // Atomic claim: a duplicate webhook cannot credit twice.
-  const claimed = await db
-    .update(pendingPayments)
-    .set({
-      status: "completed",
-      completedAt: new Date(),
-      mpesaReceipt: event.receipt ?? null,
-      resultDesc: event.message ?? null,
-    })
-    .where(sql`${pendingPayments.id} = ${payment.id} and ${pendingPayments.status} = 'pending'`)
-    .returning({ id: pendingPayments.id });
-
-  if (claimed.length === 0) return { handled: false, reason: "claimed by another worker" };
-
   const memberId = payment.memberId;
-  if (!memberId) return { handled: true, reason: "no member on payment" };
-
   const amount = event.amount ?? Number(payment.amount);
 
-  // The fee unlocks the account instead of moving money into a book.
-  if (payment.paymentType === "registration") {
-    await db.update(members).set({ paid: true, updatedAt: new Date() }).where(eq(members.id, memberId));
-    const [payer] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+  type Outcome =
+    | { handled: boolean; reason?: string; registration?: number; credited?: { memberId: number; amount: number; purpose: string } };
+
+  let outcome: Outcome;
+  try {
+    // One transaction: claim the row, unlock the member or post the money, and
+    // only then commit. If the ledger write fails the claim rolls back too, so
+    // the payment is still pending and the provider's retry can credit it.
+    // Claiming first (the old behaviour) left money marked received but never
+    // credited whenever the second step failed.
+    outcome = await db.transaction(async (tx) => {
+      const claimed = await tx
+        .update(pendingPayments)
+        .set({
+          status: "completed",
+          completedAt: new Date(),
+          mpesaReceipt: event.receipt ?? null,
+          resultDesc: event.message ?? null,
+        })
+        .where(sql`${pendingPayments.id} = ${payment.id} and ${pendingPayments.status} = 'pending'`)
+        .returning({ id: pendingPayments.id });
+
+      if (claimed.length === 0) return { handled: false, reason: "claimed by another worker" };
+      if (!memberId) return { handled: true, reason: "no member on payment" };
+
+      // The fee unlocks the account instead of moving money into a book.
+      if (payment.paymentType === "registration") {
+        await tx.update(members).set({ paid: true, updatedAt: new Date() }).where(eq(members.id, memberId));
+        return { handled: true, reason: "registration fee paid", registration: memberId };
+      }
+
+      await applyPaymentToLedger(
+        tx,
+        payment.paymentType as PaymentPurpose,
+        memberId,
+        amount,
+        event,
+        payment.loanId,
+      );
+      return { handled: true, credited: { memberId, amount, purpose: payment.paymentType } };
+    });
+  } catch (error) {
+    // The claim rolled back, so the row is retryable. Leave a note for the
+    // office in case the provider gives up; never swallow the error.
+    await db
+      .update(pendingPayments)
+      .set({ resultDesc: `Credited failed: ${error instanceof Error ? error.message : "unknown"}` })
+      .where(sql`${pendingPayments.id} = ${payment.id} and ${pendingPayments.status} = 'pending'`)
+      .catch(() => undefined);
+    throw error;
+  }
+
+  // Notifications after the money is committed: a failed email must never undo it.
+  if (outcome.registration) {
+    const [payer] = await db.select().from(members).where(eq(members.id, outcome.registration)).limit(1);
     if (payer) {
       await notify(
         { userType: "member", userId: payer.id, name: payer.name, email: payer.email },
         "Registration complete",
-        `We received your registration fee${
-          event.receipt ? ` (${event.receipt})` : ""
-        }. Savings, loans and welfare are now open to you.`,
+        `We received your registration fee${event.receipt ? ` (${event.receipt})` : ""}. Savings, loans and welfare are now open to you.`,
         "approval",
-      );
+      ).catch((error) => console.error("registration notification failed", payer.id, error));
     }
-    return { handled: true, reason: "registration fee paid" };
   }
 
-  try {
-    const memberPurposes: PaymentPurpose[] = [
-      "normal_savings",
-      "welfare",
-      "table_banking",
-      "weekly",
-      "loan_repayment",
-    ];
-    if (!memberPurposes.includes(payment.paymentType as PaymentPurpose)) {
-      throw new Error(`Payment type ${payment.paymentType} is not handled by the member ledger`);
-    }
-    await applyPaymentToLedger(
-      payment.paymentType as PaymentPurpose,
-      memberId,
-      amount,
-      event,
-      payment.loanId,
-    );
-
-    const [member] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+  if (outcome.credited) {
+    const { memberId: creditedId, amount: creditedAmount, purpose } = outcome.credited;
+    const [member] = await db.select().from(members).where(eq(members.id, creditedId)).limit(1);
     if (member) {
       await notify(
         { userType: "member", userId: member.id, name: member.name, email: member.email },
         "Payment received",
-        `We received KSh ${amount.toLocaleString("en-KE")}${
+        `We received KSh ${creditedAmount.toLocaleString("en-KE")}${
           event.receipt ? ` (${event.receipt})` : ""
-        } for ${payment.paymentType.replace(/_/g, " ")}.`,
+        } for ${purpose.replace(/_/g, " ")}.`,
         "payment",
-      );
+      ).catch((error) => console.error("payment notification failed", member.id, error));
     }
-  } catch (error) {
-    // Money arrived but applying failed: keep the receipt visible for an admin.
-    await db
-      .update(pendingPayments)
-      .set({ resultDesc: `Credited failed: ${error instanceof Error ? error.message : "unknown"}` })
-      .where(eq(pendingPayments.id, payment.id));
-    throw error;
   }
 
-  return { handled: true };
+  return outcome;
+}
+
+/**
+ * Payments the provider says it collected, but which never reached a ledger:
+ * the claim and the ledger write share a transaction now, so these can only be
+ * rows left behind before that fix (or a hard database failure). They need an
+ * office bearer to record the money by hand.
+ */
+export async function stuckPayments(limit = 10) {
+  return db
+    .select({
+      id: pendingPayments.id,
+      memberId: pendingPayments.memberId,
+      memberName: members.name,
+      amount: pendingPayments.amount,
+      paymentType: pendingPayments.paymentType,
+      mpesaReceipt: pendingPayments.mpesaReceipt,
+      resultDesc: pendingPayments.resultDesc,
+      completedAt: pendingPayments.completedAt,
+    })
+    .from(pendingPayments)
+    .leftJoin(members, eq(members.id, pendingPayments.memberId))
+    .where(and(eq(pendingPayments.status, "completed"), sql`${pendingPayments.resultDesc} like 'Credited failed:%'`))
+    .orderBy(desc(pendingPayments.completedAt))
+    .limit(limit);
 }
 
 async function applyPaymentToLedger(
+  tx: Tx,
   purpose: PaymentPurpose,
   memberId: number,
   amount: number,
@@ -211,21 +257,23 @@ async function applyPaymentToLedger(
 
   switch (purpose) {
     case "normal_savings":
-      await creditSavings({ memberId, amount, description: "Mobile money deposit", reference: receipt });
+      await creditSavingsTx(tx, { memberId, amount, description: "Mobile money deposit", reference: receipt });
       break;
     case "table_banking":
-      await creditShares({ memberId, amount, description: "Mobile money share purchase", reference: receipt });
+      await creditSharesTx(tx, { memberId, amount, description: "Mobile money share purchase", reference: receipt });
       break;
     case "welfare":
-      await creditWelfare({ memberId, amount, description: "Mobile money welfare contribution" });
+      await creditWelfareTx(tx, { memberId, amount, description: "Mobile money welfare contribution" });
       break;
     case "weekly":
-      await payWeekly({ memberId, amount, reference: receipt });
+      await payWeeklyTx(tx, { memberId, amount, reference: receipt });
       break;
     case "loan_repayment":
       if (!loanId) throw new Error("Repayment without a loan");
-      await applyRepayment({ loanId, amount, method: "mobile", reference: receipt });
+      await applyRepaymentTx(tx, { loanId, amount, method: "mobile", reference: receipt });
       break;
+    default:
+      throw new Error(`Payment type ${purpose} is not handled by the member ledger`);
   }
 }
 

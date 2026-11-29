@@ -32,7 +32,10 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ provid
     const result = await handlePaymentWebhook(provider, payload);
     if (!result.handled) console.warn(`[webhook:${provider}] ignored — ${result.reason}`);
   } catch (error) {
+    // A failed delivery must not be acknowledged: the claim rolls back, the
+    // payment stays pending, and the provider's retry is what credits it.
     console.error(`[webhook:${provider}] failed`, error);
+    return NextResponse.json({ ok: false, error: "retry" }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });
