@@ -60,9 +60,14 @@ export default async function AdminMemberPage({ params }: { params: Promise<{ id
         title={member.name}
         subtitle={`${member.phone} · ID ${member.nationalId} · joined ${dateOf(member.joinedDate)} · ${member.role}`}
         action={
-          <Link href="/admin/members" className={buttonOutlineClass}>
-            All members
-          </Link>
+          <div className="flex flex-wrap justify-end gap-2">
+            <a href={`/admin/members/${member.id}/pdf`} className={buttonOutlineClass}>
+              Download PDF
+            </a>
+            <Link href="/admin/members" className={buttonOutlineClass}>
+              All members
+            </Link>
+          </div>
         }
       />
 

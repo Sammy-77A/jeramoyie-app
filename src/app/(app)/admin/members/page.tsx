@@ -1,15 +1,14 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { and, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { members, sessions } from "@/db/schema";
+import { members } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
-import { hashPassword, passwordProblems } from "@/lib/password";
-import { emailSchema } from "@/lib/validation";
 import { logAdminAction } from "@/lib/services/audit";
 import { getAllSummaries } from "@/lib/finance-summary";
 import { formatKes } from "@/lib/money";
-import { Alert, Card, PageHeader, Status, Table, buttonOutlineClass, buttonClass, inputClass, labelClass } from "@/components/ui";
+import { Card, PageHeader, Status, Table, buttonOutlineClass, buttonClass, inputClass, labelClass } from "@/components/ui";
+import { SetEmailForm, SetPasswordForm } from "./office-forms";
 
 export const metadata = { title: "Members" };
 
@@ -42,64 +41,10 @@ async function searchMembers(formData: FormData) {
   redirect(q ? `/admin/members?q=${encodeURIComponent(q)}` : "/admin/members");
 }
 
-/** Office fallback for members who would rather give their address at a meeting. */
-async function setMemberEmail(formData: FormData) {
-  "use server";
-  const admin = await requireAdmin();
-  const id = Number(formData.get("id"));
-  const raw = String(formData.get("email") ?? "").trim();
-
-  if (raw === "") {
-    await db.update(members).set({ email: null, updatedAt: new Date() }).where(eq(members.id, id));
-    await logAdminAction(admin.id, "Member email cleared", `member=${id}`);
-    redirect("/admin/members?emailSet=1");
-  }
-
-  const parsed = emailSchema.safeParse(raw);
-  if (!parsed.success) {
-    redirect(`/admin/members?emailError=${encodeURIComponent("Enter a valid email address")}`);
-  }
-
-  const email = String(parsed.data).toLowerCase();
-  const clash = await db.select({ id: members.id }).from(members).where(eq(members.email, email)).limit(1);
-  if (clash[0] && clash[0].id !== id) {
-    redirect(`/admin/members?emailError=${encodeURIComponent("That address is already on another member")}`);
-  }
-
-  await db.update(members).set({ email, updatedAt: new Date() }).where(eq(members.id, id));
-  await logAdminAction(admin.id, "Member email set", `member=${id}`);
-  redirect("/admin/members?emailSet=1");
-}
-
-/**
- * Office fallback for members with no email: set a password they can be told at
- * the meeting. Every live session for that member is dropped.
- */
-async function setMemberPassword(formData: FormData) {
-  "use server";
-  const admin = await requireAdmin();
-  const id = Number(formData.get("id"));
-  const password = String(formData.get("password") ?? "");
-
-  const problems = passwordProblems(password);
-  if (problems.length > 0) {
-    redirect(`/admin/members?passwordError=${encodeURIComponent(`Use a password with ${problems.join(", ")}.`)}`);
-  }
-
-  await db
-    .update(members)
-    .set({ passwordHash: await hashPassword(password), updatedAt: new Date() })
-    .where(eq(members.id, id));
-  await db.delete(sessions).where(and(eq(sessions.userId, id), eq(sessions.userType, "member")));
-  await logAdminAction(admin.id, "Member password reset by office", `member=${id}`);
-
-  redirect("/admin/members?passwordSet=1");
-}
-
 export default async function AdminMembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; passwordSet?: string; passwordError?: string; emailSet?: string; emailError?: string }>;
+  searchParams: Promise<{ q?: string }>;
 }) {
   const admin = await requireAdmin();
   const params = await searchParams;
@@ -107,6 +52,7 @@ export default async function AdminMembersPage({
 
   const rows = await db.select().from(members).orderBy(desc(members.createdAt));
   const summaries = new Map((await getAllSummaries()).map((s) => [s.memberId, s]));
+  const options = rows.map((m) => ({ id: m.id, name: m.name, phone: m.phone }));
   const filtered = q
     ? rows.filter(
         (m) =>
@@ -195,92 +141,14 @@ export default async function AdminMembersPage({
         title="Set contact email"
         subtitle="Give a member an inbox for resets, receipts and reminders. Empty the field to remove it."
       >
-        {params.emailSet ? (
-          <div className="mb-4">
-            <Alert tone="success">Email saved.</Alert>
-          </div>
-        ) : null}
-        {params.emailError ? (
-          <div className="mb-4">
-            <Alert tone="error">{params.emailError}</Alert>
-          </div>
-        ) : null}
-        <form action={setMemberEmail} className="grid gap-3 sm:grid-cols-[1.4fr_1fr_auto] sm:items-end">
-          <div>
-            <label className={labelClass} htmlFor="emailMember">
-              Member
-            </label>
-            <select id="emailMember" name="id" className={inputClass} required>
-              {rows.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} · {m.phone}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="memberEmail">
-              Email address
-            </label>
-            <input
-              id="memberEmail"
-              name="email"
-              type="email"
-              className={inputClass}
-              placeholder="name@example.com"
-            />
-          </div>
-          <button type="submit" className={buttonClass}>
-            Save email
-          </button>
-        </form>
+        <SetEmailForm members={options} />
       </Card>
 
       <Card
         title="Set a member password"
         subtitle="For members with no email on file. Tell them the password at the meeting; every open session is signed out."
       >
-        {params.passwordSet ? (
-          <div className="mb-4">
-            <Alert tone="success">Password changed and sessions cleared.</Alert>
-          </div>
-        ) : null}
-        {params.passwordError ? (
-          <div className="mb-4">
-            <Alert tone="error">{params.passwordError}</Alert>
-          </div>
-        ) : null}
-        <form action={setMemberPassword} className="grid gap-3 sm:grid-cols-[1.4fr_1fr_auto] sm:items-end">
-          <div>
-            <label className={labelClass} htmlFor="passwordMember">
-              Member
-            </label>
-            <select id="passwordMember" name="id" className={inputClass} required>
-              {rows.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} · {m.phone}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="memberPassword">
-              New password
-            </label>
-            <input
-              id="memberPassword"
-              name="password"
-              type="text"
-              required
-              minLength={8}
-              className={inputClass}
-              placeholder="at least 8 characters"
-            />
-          </div>
-          <button type="submit" className={buttonClass}>
-            Set password
-          </button>
-        </form>
+        <SetPasswordForm members={options} />
       </Card>
     </div>
   );

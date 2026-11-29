@@ -46,7 +46,12 @@ export default async function MemberStatementPage() {
           </p>
         </div>
         <div className="flex flex-col items-end gap-2 text-right">
-          <PrintButton />
+          <div className="flex flex-wrap justify-end gap-2">
+            <a href="/statement/pdf" className={buttonOutlineClass}>
+              Download PDF
+            </a>
+            <PrintButton />
+          </div>
           <p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-muted">Issued {issued}</p>
           <p className="text-xs text-muted">
             <Link href="/dashboard" className="print:hidden hover:text-ink">Back to dashboard</Link>
