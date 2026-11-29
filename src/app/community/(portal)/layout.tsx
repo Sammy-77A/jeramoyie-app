@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { requireCustomer } from "@/lib/auth";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { readTheme } from "@/lib/theme-server";
 import { customerSignOut } from "./actions";
 
 export default async function CommunityPortalLayout({ children }: { children: React.ReactNode }) {
   const customer = await requireCustomer();
+  const theme = await readTheme();
 
   return (
     <div className="min-h-screen">
@@ -37,6 +40,7 @@ export default async function CommunityPortalLayout({ children }: { children: Re
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
+            <ThemeToggle mode={theme} />
             <span className="hidden text-sm font-semibold text-ink sm:block">
               {customer.fullName.split(" ")[0]}
             </span>

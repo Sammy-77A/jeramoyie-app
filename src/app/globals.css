@@ -39,10 +39,62 @@
   --radius: 2px;
 
   --shadow-block: 0 1px 0 rgba(22, 24, 28, 0.02);
+
+  /* Dark surfaces that stay dark in both themes (footers, the closing band). */
+  --color-foot: #16181c;
 }
 
 :root {
   color-scheme: light;
+}
+
+/*
+ * Dark theme: the same geometry and hairlines, with the lamps turned down.
+ * Only the colour tokens change, so every component follows without knowing
+ * a theme exists.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #16171b;
+  --color-surface: #1e2025;
+  --color-ink: #f1f0ec;
+  --color-body: #c3c7cd;
+  --color-muted: #949aa3;
+  --color-line: #2d3037;
+  --color-line-strong: #454a52;
+
+  --color-accent-50: #2a171b;
+  --color-accent-100: #3b1e24;
+  --color-accent-200: #5a2b33;
+  --color-accent-500: #e26172;
+  --color-accent-600: #cf3446;
+  --color-accent-700: #a82a39;
+
+  --color-jade-50: #152420;
+  --color-jade-100: #1c322c;
+  --color-jade-600: #4dbda6;
+  --color-jade-700: #7fd6c3;
+
+  --color-gold-50: #241f12;
+  --color-gold-600: #d5a742;
+
+  --color-foot: #0e0f12;
+
+  --shadow-block: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] body {
+  background-image:
+    radial-gradient(1200px 600px at 12% -10%, rgba(207, 52, 70, 0.1), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(77, 189, 166, 0.07), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px);
+}
+
+/* The chevron is baked into the select's background image, so it needs a
+   lighter stroke to stay visible on dark surfaces. */
+:root[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23c3c7cd' stroke-width='1.5' d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E");
 }
 
 html {
@@ -145,6 +197,17 @@ table {
 }
 
 @media print {
+  :root,
+  :root[data-theme="dark"] {
+    --color-canvas: #ffffff;
+    --color-surface: #ffffff;
+    --color-ink: #16181c;
+    --color-body: #2b2f34;
+    --color-muted: #55595f;
+    --color-line: #9aa0a6;
+    --color-line-strong: #6f747a;
+    --color-foot: #16181c;
+  }
   body {
     background: #fff;
   }

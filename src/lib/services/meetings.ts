@@ -79,14 +79,21 @@ export async function attendanceForDate(meetingDate: string) {
 export async function attendanceTotals(memberId: number) {
   const rows = await db
     .select({
-      present: sql<number>`sum(case when ${attendance.status} = 'present' then 1 else 0 end)::int`,
-      late: sql<number>`sum(case when ${attendance.status} = 'late' then 1 else 0 end)::int`,
-      absent: sql<number>`sum(case when ${attendance.status} = 'absent' then 1 else 0 end)::int`,
-      excused: sql<number>`sum(case when ${attendance.status} = 'excused' then 1 else 0 end)::int`,
+      // coalesce matters: SUM over zero rows is NULL, which used to print "null".
+      present: sql<number>`coalesce(sum(case when ${attendance.status} = 'present' then 1 else 0 end), 0)::int`,
+      late: sql<number>`coalesce(sum(case when ${attendance.status} = 'late' then 1 else 0 end), 0)::int`,
+      absent: sql<number>`coalesce(sum(case when ${attendance.status} = 'absent' then 1 else 0 end), 0)::int`,
+      excused: sql<number>`coalesce(sum(case when ${attendance.status} = 'excused' then 1 else 0 end), 0)::int`,
     })
     .from(attendance)
     .where(eq(attendance.memberId, memberId));
-  return rows[0] ?? { present: 0, late: 0, absent: 0, excused: 0 };
+  const totals = rows[0];
+  return {
+    present: Number(totals?.present ?? 0),
+    late: Number(totals?.late ?? 0),
+    absent: Number(totals?.absent ?? 0),
+    excused: Number(totals?.excused ?? 0),
+  };
 }
 
 export async function lastMeetingDate(): Promise<string | null> {

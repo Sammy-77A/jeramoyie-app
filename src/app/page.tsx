@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { readTheme } from "@/lib/theme-server";
 
 const ENTRIES = [
   {
@@ -24,7 +26,9 @@ const ENTRIES = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const theme = await readTheme();
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-line bg-surface">
@@ -41,7 +45,11 @@ export default function HomePage() {
             </span>
           </Link>
 
-          <nav aria-label="Main" className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-3">
+            <ThemeToggle mode={theme} />
+          </div>
+
+          <nav aria-label="Main" className="flex items-center gap-1">
             <Link
               href="/community/login"
               className="px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-muted transition hover:text-ink"

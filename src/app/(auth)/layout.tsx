@@ -1,8 +1,15 @@
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { readTheme } from "@/lib/theme-server";
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+  const theme = await readTheme();
+
   return (
     <div className="flex min-h-screen flex-col">
+      <div className="flex justify-end px-4 py-4 sm:px-6">
+        <ThemeToggle mode={theme} />
+      </div>
       <div className="flex flex-1 items-center justify-center px-4 py-12">
         <div className="w-full max-w-[430px]">
           <Link href="/" className="mb-8 flex items-center justify-center gap-3">
@@ -28,7 +35,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
       </div>
 
-      <footer className="border-t border-line bg-ink">
+      <footer className="border-t border-line bg-foot">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3 px-4 py-4 text-[0.62rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">
           <span>© {new Date().getFullYear()} Jeramoyie</span>
           <span className="ml-auto">

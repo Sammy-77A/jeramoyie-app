@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/app/(app)/actions";
+import { ThemeToggle } from "@/components/theme-toggle";
+import type { Theme } from "@/lib/theme";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
@@ -27,11 +29,13 @@ export function AppShell({
   member,
   voteCount = 0,
   unreadCount = 0,
+  theme = "system",
   children,
 }: {
   member: { name: string; role: string; isAdmin: boolean };
   voteCount?: number;
   unreadCount?: number;
+  theme?: Theme;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -90,6 +94,9 @@ export function AppShell({
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
+            <div className="hidden lg:block">
+              <ThemeToggle mode={theme} />
+            </div>
             <Link
               href="/notifications"
               aria-label={unreadCount > 0 ? `Alerts, ${unreadCount} unread` : "Alerts"}
@@ -112,7 +119,7 @@ export function AppShell({
               <p className="text-sm font-semibold leading-tight text-ink">{member.name}</p>
               <p className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-muted">{member.role}</p>
             </div>
-            <span className="flex h-10 w-10 items-center justify-center border border-line bg-canvas text-xs font-semibold tracking-wide text-ink">
+            <span className="hidden h-10 w-10 items-center justify-center border border-line bg-canvas text-xs font-semibold tracking-wide text-ink sm:flex">
               {initials(member.name)}
             </span>
             <form action={signOutAction}>
@@ -145,12 +152,15 @@ export function AppShell({
               Office
             </Link>
           ) : null}
+          <div className="ml-1 pl-2">
+            <ThemeToggle mode={theme} />
+          </div>
         </nav>
       </header>
 
       <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:px-0 print:py-0">{children}</main>
 
-      <footer className="mt-10 border-t border-line bg-ink print:hidden">
+      <footer className="mt-10 border-t border-line bg-foot print:hidden">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3 px-4 py-5 text-[0.65rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">
           <span>© {new Date().getFullYear()} Jeramoyie</span>
           <span className="ml-auto">Member-owned · Every shilling accounted for</span>
