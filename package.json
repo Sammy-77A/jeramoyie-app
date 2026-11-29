@@ -18,7 +18,9 @@
     "db:seed": "node scripts/seed.mjs",
     "db:local": "node scripts/db-local.mjs migrate",
     "db:push:local": "node scripts/db-local.mjs push",
-    "db:studio:local": "node scripts/db-local.mjs studio"
+    "db:studio:local": "node scripts/db-local.mjs studio",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.1",
@@ -42,6 +44,7 @@
     "@types/react-dom": "19.2.3",
     "drizzle-kit": "0.31.11",
     "tailwindcss": "4.1.18",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "^3.2.7"
   }
 }

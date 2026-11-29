@@ -13,3 +13,5 @@ out
 .env*.bak
 *.bak
 .tmp
+
+.pglite-test

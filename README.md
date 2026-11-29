@@ -127,13 +127,49 @@ same `drizzle-kit migrate`.
 | `npm run dev` | Next dev server |
 | `npm run build` | Production build |
 | `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Unit + database tests (see below) |
+| `npm run test:watch` | The same, watching for changes |
 | `npm run db:generate` | Generate SQL from schema changes |
 | `npm run db:migrate` | Apply migrations |
 | `npm run db:local` | Apply migrations to the local PGlite database |
 | `npm run db:push:local` | Push the schema to the local PGlite database |
 | `npm run db:studio:local` | Drizzle Studio over the local PGlite database |
-| `node scripts/reset-dev.mjs` | Truncate dev data |
 | `node scripts/seed.mjs` | Seed demo members and money |
+
+## Tests
+
+`npm test` runs two kinds of test:
+
+- **unit** (`tests/unit`) — pure functions: money rounding, phone
+  normalisation, calendar-day formatting.
+- **integration** (`tests/integration`) — the real services against a throwaway
+  PGlite database built by the same migrations the app ships. These cover the
+  ledger (balance-after, overdraft refusal), the payment webhook (credited
+  once, retryable when the ledger write fails, registration unlock) and loan
+  decisions (two-thirds threshold, no self-approval).
+
+`.github/workflows/ci.yml` runs `typecheck`, `test` and `build` on every push
+and pull request, and the tests need no database service.
+
+## What the money paths guarantee
+
+These hold by construction, and the integration tests pin them down:
+
+- **A payment is claimed and posted in one transaction.** The webhook marks a
+  row completed *and* writes the ledger in the same commit; if the write fails
+  the row stays `pending` and the route answers `500` so the provider retries.
+  Claiming first would leave money marked received but never credited.
+- **Duplicate callbacks credit once.** The claim is a conditional update
+  (`where status = 'pending'`), so the second delivery finds nothing to claim.
+- **Per-member ledger writes are serialised.** Each movement locks the member
+  row before reading the previous balance, so `balance_after` cannot be
+  computed from a stale read.
+- **Loan decisions cannot race.** Approval and rejection only apply to a
+  `pending` loan, and nobody — including the Loan Chairperson — can decide
+  their own application.
+- **Collected-but-uncredited payments surface.** A payment left behind by a
+  hard failure is listed under *Finance → Collected but not credited* for an
+  office bearer to record by hand.
 
 ## Business rules carried over
 

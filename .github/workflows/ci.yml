@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The tests run against an in-process PGlite database, so no service
+      # container is needed and CI exercises the same driver as a laptop.
+      DATABASE_URL: pglite:./.pglite-test
+      PGLITE_DIR: ./.pglite-test
+      SESSION_SECRET: ci-session-secret-0000000000000000000000
+      PAYMENT_PROVIDER: manual
+      APP_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
