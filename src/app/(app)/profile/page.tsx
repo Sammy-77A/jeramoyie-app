@@ -7,6 +7,8 @@ import { sendEmail } from "@/lib/notify";
 import { hashPassword, verifyPassword, passwordProblems } from "@/lib/password";
 import { amountSchema, formToObject, emailSchema, loginSchema } from "@/lib/validation";
 import { Alert, buttonClass, Card, inputClass, labelClass, PageHeader } from "@/components/ui";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { readTheme } from "@/lib/theme-server";
 
 export const metadata = { title: "Profile" };
 
@@ -92,6 +94,7 @@ export default async function ProfilePage({
 }) {
   const member = await requireMember();
   const params = await searchParams;
+  const theme = await readTheme();
 
   return (
     <div className="space-y-6">
@@ -111,6 +114,13 @@ export default async function ProfilePage({
           <div><dt className="text-muted">Role</dt><dd className="font-medium text-ink">{member.role}</dd></div>
           <div><dt className="text-muted">Joined</dt><dd className="font-medium text-ink">{member.joinedDate}</dd></div>
         </dl>
+      </Card>
+
+      <Card
+        title="Appearance"
+        subtitle="System follows your device and stays the default until you pick one of the others."
+      >
+        <ThemeToggle mode={theme} variant="inline" />
       </Card>
 
       <Card title="Email for notifications" subtitle="Used for password resets, payment receipts and weekly reminders.">

@@ -60,7 +60,7 @@ export function AppShell({
             </span>
           </Link>
 
-          <nav aria-label="Main" className="ml-4 hidden items-center gap-1 lg:flex">
+          <nav aria-label="Main" className="ml-4 hidden items-center gap-1 xl:flex">
             {NAV.map((item) => (
               <Link
                 key={item.href}
@@ -94,9 +94,6 @@ export function AppShell({
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
-            <div className="hidden lg:block">
-              <ThemeToggle mode={theme} />
-            </div>
             <Link
               href="/notifications"
               aria-label={unreadCount > 0 ? `Alerts, ${unreadCount} unread` : "Alerts"}
@@ -130,7 +127,7 @@ export function AppShell({
           </div>
         </div>
 
-        <nav aria-label="Main, compact" className="flex gap-1 overflow-x-auto border-t border-line px-4 py-1 lg:hidden">
+        <nav aria-label="Main, compact" className="flex gap-1 overflow-x-auto border-t border-line px-4 py-1 xl:hidden">
           {NAV.map((item) => (
             <Link
               key={item.href}
@@ -152,18 +149,18 @@ export function AppShell({
               Office
             </Link>
           ) : null}
-          <div className="ml-1 pl-2">
-            <ThemeToggle mode={theme} />
-          </div>
         </nav>
       </header>
 
       <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:px-0 print:py-0">{children}</main>
 
       <footer className="mt-10 border-t border-line bg-foot print:hidden">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3 px-4 py-5 text-[0.65rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3 px-4 py-4 text-[0.65rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">
           <span>© {new Date().getFullYear()} Jeramoyie</span>
-          <span className="ml-auto">Member-owned · Every shilling accounted for</span>
+          <span className="ml-auto hidden sm:inline">Member-owned · Every shilling accounted for</span>
+          <div className="ml-auto sm:ml-4">
+            <ThemeToggle mode={theme} variant="footer" />
+          </div>
         </div>
       </footer>
     </div>

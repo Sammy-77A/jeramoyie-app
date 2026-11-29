@@ -40,7 +40,6 @@ export default async function CommunityPortalLayout({ children }: { children: Re
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
-            <ThemeToggle mode={theme} />
             <span className="hidden text-sm font-semibold text-ink sm:block">
               {customer.fullName.split(" ")[0]}
             </span>
@@ -64,10 +63,13 @@ export default async function CommunityPortalLayout({ children }: { children: Re
 
       <main className="mx-auto max-w-[1020px] px-4 py-8 sm:px-6 sm:py-10">{children}</main>
 
-      <footer className="mt-10 border-t border-line bg-ink">
+      <footer className="mt-10 border-t border-line bg-foot">
         <div className="mx-auto flex max-w-[1020px] flex-wrap items-center gap-3 px-4 py-4 text-[0.6rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">
           <span>© {new Date().getFullYear()} Jeramoyie Community</span>
-          <span className="ml-auto">Savings · Loans · Statements</span>
+          <span className="ml-auto hidden sm:inline">Savings · Loans · Statements</span>
+          <div className="ml-auto sm:ml-4">
+            <ThemeToggle mode={theme} variant="footer" />
+          </div>
         </div>
       </footer>
     </div>
