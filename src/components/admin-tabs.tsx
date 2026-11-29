@@ -12,6 +12,7 @@ const TABS = [
   { href: "/admin/sharing", label: "Dividends" },
   { href: "/admin/attendance", label: "Meetings" },
   { href: "/admin/announcements", label: "Notices" },
+  { href: "/admin/events", label: "Events" },
   { href: "/admin/community", label: "Community" },
   { href: "/admin/audit", label: "Audit" },
 ];

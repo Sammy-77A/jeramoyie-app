@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -6,7 +7,7 @@ import { requireMember } from "@/lib/auth";
 import { sendEmail } from "@/lib/notify";
 import { hashPassword, verifyPassword, passwordProblems } from "@/lib/password";
 import { amountSchema, formToObject, emailSchema, loginSchema } from "@/lib/validation";
-import { Alert, buttonClass, Card, inputClass, labelClass, PageHeader } from "@/components/ui";
+import { Alert, buttonClass, Card, inputClass, labelClass, PageHeader, linkClass } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { readTheme } from "@/lib/theme-server";
 
@@ -165,6 +166,18 @@ export default async function ProfilePage({
           </div>
           <button type="submit" className={buttonClass}>Save</button>
         </form>
+      </Card>
+
+      <Card title="The rules of the group" subtitle="The constitution, with the figures the system applies.">
+        <p className="text-sm leading-relaxed text-body">
+          Loan limits, welfare cover and how the group is governed. It is the same document the committee works
+          from, and it can be printed for the record.
+        </p>
+        <p className="mt-3">
+          <Link href="/constitution" className={linkClass}>
+            Read the constitution →
+          </Link>
+        </p>
       </Card>
 
       <Card title="Change password">

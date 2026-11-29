@@ -157,6 +157,8 @@ export function AppShell({
       <footer className="mt-10 border-t border-line bg-foot print:hidden">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3 px-4 py-4 text-[0.65rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">
           <span>© {new Date().getFullYear()} Jeramoyie</span>
+          <Link href="/events" className="hover:text-white">Events</Link>
+          <Link href="/constitution" className="hover:text-white">Constitution</Link>
           <span className="ml-auto hidden sm:inline">Member-owned · Every shilling accounted for</span>
           <div className="ml-auto sm:ml-4">
             <ThemeToggle mode={theme} variant="footer" />

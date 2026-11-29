@@ -47,6 +47,12 @@ export default async function HomePage() {
 
           <div className="ml-auto flex items-center gap-3">
             <Link
+              href="/events"
+              className="px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-muted transition hover:text-ink"
+            >
+              Events
+            </Link>
+            <Link
               href="/community/login"
               className="px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-muted transition hover:text-ink"
             >
@@ -185,6 +191,7 @@ export default async function HomePage() {
           <span>© {new Date().getFullYear()} Jeramoyie</span>
           <span className="ml-auto flex flex-wrap items-center gap-5">
             <Link href="/login" className="hover:text-white">Member sign in</Link>
+            <Link href="/events" className="hover:text-white">Events</Link>
             <Link href="/community/login" className="hover:text-white">Community</Link>
             <Link href="/register" className="hover:text-white">Join</Link>
             <ThemeToggle mode={theme} variant="footer" />
