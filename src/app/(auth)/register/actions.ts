@@ -10,6 +10,7 @@ import { hashPassword } from "@/lib/password";
 import { createSession } from "@/lib/session";
 import { formToObject, registerSchema } from "@/lib/validation";
 import { collectionsAvailable } from "@/lib/payments";
+import { callerIp, isRateLimited, recordAttempt } from "@/lib/rate-limit";
 
 export type RegisterState = { error?: string; fieldErrors?: Record<string, string> };
 
@@ -28,6 +29,19 @@ export async function registerAction(
   }
 
   const { name, nationalId, phone, email, password } = parsed.data;
+
+  // Registration is the cheapest way to fill the table with junk accounts, so
+  // both the number and the address are throttled. The wording matches the
+  // duplicate-account message closely enough not to confirm anything.
+  const ip = await callerIp();
+  if (
+    (await isRateLimited("register_phone", phone, 3, 60)) ||
+    (await isRateLimited("register_ip", ip, 10, 60))
+  ) {
+    return { error: "Too many registration attempts from here. Try again in an hour." };
+  }
+  await recordAttempt("register_phone", phone);
+  await recordAttempt("register_ip", ip);
 
   const existing = await db
     .select({ id: members.id, phone: members.phone, nationalId: members.nationalId })
