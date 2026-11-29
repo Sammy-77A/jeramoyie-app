@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { members } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
@@ -41,33 +41,64 @@ async function searchMembers(formData: FormData) {
   redirect(q ? `/admin/members?q=${encodeURIComponent(q)}` : "/admin/members");
 }
 
+const PAGE_SIZE = 50;
+
 export default async function AdminMembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
   const admin = await requireAdmin();
-  const params = await searchParams;
-  const { q } = params;
+  const { q, page: pageParam } = await searchParams;
+  const page = Math.max(1, Number.parseInt(pageParam ?? "1", 10) || 1);
 
-  const rows = await db.select().from(members).orderBy(desc(members.createdAt));
-  const summaries = new Map((await getAllSummaries()).map((s) => [s.memberId, s]));
-  const options = rows.map((m) => ({ id: m.id, name: m.name, phone: m.phone }));
-  const filtered = q
-    ? rows.filter(
-        (m) =>
-          m.name.toLowerCase().includes(q.toLowerCase()) ||
-          m.phone.includes(q) ||
-          m.nationalId.includes(q),
+  // Filtering and paging happen in SQL. The table used to be read whole and
+  // filtered in memory, which was fine for 40 members and would not be for 400.
+  const search = q?.trim();
+  const where = search
+    ? or(
+        ilike(members.name, `%${search}%`),
+        ilike(members.phone, `%${search}%`),
+        ilike(members.nationalId, `%${search}%`),
       )
-    : rows;
+    : undefined;
+
+  const [{ total }] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(members)
+    .where(where);
+
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const current = Math.min(page, pages);
+
+  const rows = await db
+    .select()
+    .from(members)
+    .where(where)
+    .orderBy(desc(members.createdAt))
+    .limit(PAGE_SIZE)
+    .offset((current - 1) * PAGE_SIZE);
+
+  const summaries = new Map((await getAllSummaries()).map((s) => [s.memberId, s]));
+  const options = await db
+    .select({ id: members.id, name: members.name, phone: members.phone })
+    .from(members)
+    .orderBy(members.name);
+
+  const pageHref = (n: number) => {
+    const params = new URLSearchParams();
+    if (search) params.set("q", search);
+    if (n > 1) params.set("page", String(n));
+    const qs = params.toString();
+    return qs ? `/admin/members?${qs}` : "/admin/members";
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
         compact
         title="Members"
-        subtitle={`${rows.length} registered · role: ${admin.role}`}
+        subtitle={`${total} registered · role: ${admin.role}`}
         action={
           <a href="/admin/members/export" className={buttonOutlineClass}>
             Export PDF
@@ -85,7 +116,14 @@ export default async function AdminMembersPage({
         </form>
       </Card>
 
-      <Card title="Register" subtitle="Paid-up status gates savings, loans and welfare.">
+      <Card
+        title="Register"
+        subtitle={
+          total > PAGE_SIZE
+            ? `Showing ${rows.length} of ${total} · page ${current} of ${pages}`
+            : "Paid-up status gates savings, loans and welfare."
+        }
+      >
         <Table
           head={[
             "Member",
@@ -97,7 +135,7 @@ export default async function AdminMembersPage({
             { label: "Actions", align: "right" },
           ]}
         >
-          {filtered.map((m) => {
+          {rows.map((m) => {
             const s = summaries.get(m.id);
             return (
               <tr key={m.id}>
@@ -144,6 +182,27 @@ export default async function AdminMembersPage({
             );
           })}
         </Table>
+        {pages > 1 ? (
+          <div className="mt-4 flex items-center justify-between gap-3">
+            {current > 1 ? (
+              <a href={pageHref(current - 1)} className={buttonOutlineClass}>
+                Previous
+              </a>
+            ) : (
+              <span />
+            )}
+            <p className="text-xs text-muted">
+              Page {current} of {pages}
+            </p>
+            {current < pages ? (
+              <a href={pageHref(current + 1)} className={buttonOutlineClass}>
+                Next
+              </a>
+            ) : (
+              <span />
+            )}
+          </div>
+        ) : null}
       </Card>
 
       <Card

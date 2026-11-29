@@ -46,6 +46,12 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen flex-col">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-[1180px] items-center gap-6 px-4 py-3 sm:px-6">
           <Link href="/dashboard" className="flex items-center gap-3">
@@ -65,6 +71,7 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive(item.href) ? "page" : undefined}
                 className={`relative px-3 py-2 text-[0.72rem] font-semibold uppercase tracking-[0.12em] transition ${
                   isActive(item.href)
                     ? "text-accent-600 after:absolute after:inset-x-3 after:-bottom-[13px] after:h-[2px] after:bg-accent-600 after:content-['']"
@@ -82,6 +89,7 @@ export function AppShell({
             {member.isAdmin ? (
               <Link
                 href="/admin"
+                aria-current={pathname.startsWith("/admin") ? "page" : undefined}
                 className={`relative px-3 py-2 text-[0.72rem] font-semibold uppercase tracking-[0.12em] transition ${
                   pathname.startsWith("/admin")
                     ? "text-accent-600 after:absolute after:inset-x-3 after:-bottom-[13px] after:h-[2px] after:bg-accent-600 after:content-['']"
@@ -152,7 +160,7 @@ export function AppShell({
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:px-0 print:py-0">{children}</main>
+      <main id="main" className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:px-0 print:py-0">{children}</main>
 
       <footer className="mt-10 border-t border-line bg-foot print:hidden">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-3 px-4 py-4 text-[0.65rem] uppercase tracking-[0.16em] text-white/60 sm:px-6">

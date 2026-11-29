@@ -1,25 +1,46 @@
-import { redirect } from "next/navigation";
-import { desc, eq } from "drizzle-orm";
+import Link from "next/link";
+import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { adminLogs, members } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
-import { Card, Empty, PageHeader, Table } from "@/components/ui";
+import { Card, Empty, PageHeader, Table, buttonOutlineClass } from "@/components/ui";
 
 export const metadata = { title: "Audit log" };
 
-export default async function AdminAuditPage() {
+const PAGE_SIZE = 50;
+
+export default async function AdminAuditPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   await requireAdmin();
+  const { page: pageParam } = await searchParams;
+  const page = Math.max(1, Number.parseInt(pageParam ?? "1", 10) || 1);
+
+  const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(adminLogs);
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const current = Math.min(page, pages);
 
   const rows = await db
     .select({ log: adminLogs, name: members.name })
     .from(adminLogs)
     .leftJoin(members, eq(members.id, adminLogs.memberId))
     .orderBy(desc(adminLogs.createdAt))
-    .limit(200);
+    .limit(PAGE_SIZE)
+    .offset((current - 1) * PAGE_SIZE);
 
   return (
     <div className="space-y-6">
-      <PageHeader compact title="Audit log" subtitle="Every office action that changes money or membership." />
+      <PageHeader
+        compact
+        title="Audit log"
+        subtitle={
+          total > PAGE_SIZE
+            ? `${total} actions · page ${current} of ${pages}`
+            : "Every office action that changes money or membership."
+        }
+      />
       <Card title="Recent actions">
         {rows.length === 0 ? (
           <Empty>Nothing logged yet.</Empty>
@@ -35,6 +56,27 @@ export default async function AdminAuditPage() {
             ))}
           </Table>
         )}
+        {pages > 1 ? (
+          <div className="mt-4 flex items-center justify-between gap-3">
+            {current > 1 ? (
+              <Link href={`/admin/audit?page=${current - 1}`} className={buttonOutlineClass}>
+                Previous
+              </Link>
+            ) : (
+              <span />
+            )}
+            <p className="text-xs text-muted">
+              Page {current} of {pages}
+            </p>
+            {current < pages ? (
+              <Link href={`/admin/audit?page=${current + 1}`} className={buttonOutlineClass}>
+                Next
+              </Link>
+            ) : (
+              <span />
+            )}
+          </div>
+        ) : null}
       </Card>
     </div>
   );
