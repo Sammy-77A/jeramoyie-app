@@ -18,8 +18,8 @@ Legend: **done** = built and verified · **next** = designed, not built yet
 | `loan_statement.php` | Per-loan schedule, repayments, balance | `/loans/[id]` | done |
 | `welfare.php`, `welfare_book.php`, `process_welfare.php` | Welfare contributions and claims (death/emergency) | `/welfare` | done |
 | `cast_vote.php` | Members vote on pending loans | `/loans/vote` | done (2/3 native threshold, Loan Chairperson instant) |
-| `events.php` | Public events list | `/events` | next |
-| `constitution.html` | Society constitution page | `/constitution` | next |
+| `events.php` | Public events list, posted by the office | `/events`, `/admin/events` | done (meetings appear there automatically) |
+| `constitution.html` | Society constitution page, printable | `/constitution` | done (figures match what the code enforces) |
 | `pending_payments`, `process_payment.php`, `process_deposit.php`, `check_payment.php`, `callback_handler.php` | M-Pesa STK Push for savings, welfare, shares, weekly, repayments + idempotent callback | `/api/payments/webhook/[provider]` | done (PayHero adapter shipped; Daraja needs keys) |
 | `notifications` table, `NotificationService` | In-app notifications, mirrored to email | dashboard panel + `notify()` | done |
 
