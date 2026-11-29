@@ -1,15 +1,17 @@
 /**
  * Spreadsheet-friendly CSV: a BOM so Excel opens it as UTF-8, CRLF line
- * endings, and RFC 4180 quoting for anything containing a comma, quote or
- * newline. Numbers stay unquoted so Excel treats them as numbers.
+ * endings, and RFC 4180 quoting.
+ *
+ * Every text value is quoted, deliberately. Excel otherwise reads a bare
+ * 254790370094 as a number and shows it as 2.5479E+11, and eats the leading
+ * zero of a national ID like 0559328. Numbers are written unquoted so they can
+ * still be summed.
  */
 export function toCsv(headers: string[], rows: Array<Array<string | number | null | undefined>>): string {
   const escape = (value: string | number | null | undefined): string => {
     if (value === null || value === undefined) return "";
     if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
-    const text = String(value);
-    if (/[",\r\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
-    return text;
+    return `"${String(value).replace(/"/g, '""')}"`;
   };
 
   const lines = [headers.map(escape).join(",")];
