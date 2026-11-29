@@ -11,16 +11,16 @@ Legend: **done** = built and verified · **next** = designed, not built yet
 |---|---|---|---|
 | `signup.php`, `register.php`, `pending_registrations` | Register, pay membership fee, wait for activation | `/register`, `/pending` | done (fee payable by M-Pesa or by the office) |
 | `login.php`, `logout.php` | Phone/email + password sign in, role and paid-up gating | `/login`, sign-out action | done |
-| `forgot-password.php`, `reset-password.php`, `verify_reset_wait.php` | Token reset flow | `/forgot-password`, `/reset-password` | next |
+| `forgot-password.php`, `reset-password.php`, `verify_reset_wait.php` | Token reset flow | `/forgot-password`, `/reset-password` | done (60-minute email token; office can set a password when no email) |
 | `profile.php`, `edit_profile.php` | Profile, payout preference | `/profile` | done |
 | `savings.php`, `normal_book.php`, `table_banking_book.php` | Two savings books, statement rows | `/savings` | done |
 | `request_loan.php`, `loan_request.php` | Apply: normal (2× savings, cap 500k, 12mo), table banking (3mo), uwezo (5k/10k + welfare fee) | `/loans/apply` | done |
 | `loan_statement.php` | Per-loan schedule, repayments, balance | `/loans/[id]` | done |
 | `welfare.php`, `welfare_book.php`, `process_welfare.php` | Welfare contributions and claims (death/emergency) | `/welfare` | done |
-| `cast_vote.php` | Members vote on pending loans | `/loans/vote` | next |
+| `cast_vote.php` | Members vote on pending loans | `/loans/vote` | done (2/3 native threshold, Loan Chairperson instant) |
 | `events.php` | Public events list | `/events` | next |
 | `constitution.html` | Society constitution page | `/constitution` | next |
-| `pending_payments`, `process_payment.php`, `process_deposit.php`, `check_payment.php`, `callback_handler.php` | M-Pesa STK Push for savings, welfare, shares, weekly, repayments + idempotent callback | `/api/mpesa/callback` | done (awaiting Daraja keys) |
+| `pending_payments`, `process_payment.php`, `process_deposit.php`, `check_payment.php`, `callback_handler.php` | M-Pesa STK Push for savings, welfare, shares, weekly, repayments + idempotent callback | `/api/payments/webhook/[provider]` | done (PayHero adapter shipped; Daraja needs keys) |
 | `notifications` table, `NotificationService` | In-app notifications, mirrored to email | dashboard panel + `notify()` | done |
 
 ## Admin console
@@ -36,7 +36,7 @@ Legend: **done** = built and verified · **next** = designed, not built yet
 | `admin_announcements.php` | Post announcements with priority | `/admin/announcements` | done |
 | `admin_sharing.php`, `sharing_normal_process.php`, `sharing_table_process.php` | Yearly dividend run, M-Pesa B2C payouts, reinvest option | `/admin/sharing` (+ payout queue) | done |
 | `admin_audit_log.php`, `admin_logs` | Admin action audit trail | `/admin/audit` | done |
-| `meetings`, `meeting_minutes` | Meetings and minutes | `/admin/meetings` | next |
+| `meetings`, `meeting_minutes` | Schedule meetings, agenda, minutes with revision history, chairperson/secretary of record | `/admin/meetings`, `/admin/meetings/[id]` | done |
 
 ## Community credit book
 
@@ -51,11 +51,11 @@ Legend: **done** = built and verified · **next** = designed, not built yet
 
 | Legacy file(s) | Feature | Remaster | Status |
 |---|---|---|---|
-| `cron_penalty_processor.php` | 10% penalty after 3 months | `/api/cron/penalties`, `/api/cron/reminders` | done |
-| `cron_reminder.php` | Weekly reminder mailer | `/api/cron/reminders` | next |
+| `cron_penalty_processor.php` | 10% penalty after 3 months | `/api/cron/penalties` | done |
+| `cron_reminder.php` | Weekly reminder mailer | `/api/cron/reminders` | done (weekly cadence, see `docs/CRON.md`) |
 | `b2c_*`, `mpesa_b2c_engine.php` | B2C disbursement for dividends/welfare | `lib/mpesa/daraja.ts` (STK + B2C) | done (B2C needs keys) |
 | `community_rate_limits`, `login_attempts` | Throttling | `rate_limits`, `login_attempts` | done (login) |
-| `admin_logs`, `community_audit_logs`, `security_log` | Audit and security trails | same tables | partial |
+| `admin_logs`, `community_audit_logs`, `security_log` | Audit and security trails | same tables | partial (every office action logged; legacy security_log has no reader) |
 
 ## Deliberate corrections to legacy behaviour
 
