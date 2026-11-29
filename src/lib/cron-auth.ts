@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
+import { equalText } from "@/lib/timing";
 
 /**
  * Shared guard for /api/cron/*. The secret can arrive three ways so schedulers
@@ -23,13 +24,7 @@ export function cronGuard(request: NextRequest): NextResponse | null {
     bearer ??
     "";
 
-  // Constant-time-ish comparison; the secret is fixed and short.
-  const expected = env.CRON_SECRET;
-  const same =
-    provided.length === expected.length &&
-    provided.split("").every((char, index) => char === expected[index]);
-
-  if (!same) {
+  if (!equalText(provided, env.CRON_SECRET)) {
     return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   }
 

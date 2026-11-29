@@ -54,9 +54,23 @@ posting to a ledger, so the account unlocks without an office bearer.
 
 The adapter posts to `https://backend.payhero.co.ke/api/v2/payments`, stores the
 returned `CheckoutRequestID` on the payment row, and reconciles the callback
-(`response.CheckoutRequestID` → receipt, amount, result). When
-`PAYMENT_WEBHOOK_SECRET` is set, the callback URL it registers carries
-`?key=<secret>`; the shared webhook route enforces it.
+(`response.CheckoutRequestID` → receipt, amount, result).
+
+### Webhook authenticity
+
+`/api/payments/webhook/<provider>` accepts a delivery only if it proves it came
+from the gateway. Two proofs work, and every comparison is constant-time:
+
+- **a signature** — HMAC-SHA256 of the raw body, sent as `sha256=<hex>`, bare
+  hex, or base64 (Daraja's style), in `x-webhook-signature`,
+  `x-payhero-signature` or `x-signature`;
+- **a shared key** — `?key=`, `x-webhook-secret:`, or `Authorization: Bearer`.
+
+The secret is looked up per provider first (`PAYHERO_WEBHOOK_SECRET`,
+`DARAJA_WEBHOOK_SECRET`) and falls back to the shared
+`PAYMENT_WEBHOOK_SECRET`. With `PAYMENT_WEBHOOK_STRICT=true` a gateway with no
+secret configured is refused outright instead of quietly accepted — worth
+setting in production.
 
 Money out is recorded by hand. PayHero publishes no send-money endpoint, so
 **Office → Dividends** and **Office → Welfare** ask the treasurer to type the

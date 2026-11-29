@@ -41,6 +41,14 @@ const schema = z.object({
   CRON_SECRET: z.string().optional(),
   /** Optional shared key checked by /api/payments/webhook/* (?key= or x-webhook-secret). */
   PAYMENT_WEBHOOK_SECRET: z.string().optional(),
+  /** Per-provider overrides; fall back to PAYMENT_WEBHOOK_SECRET. */
+  PAYHERO_WEBHOOK_SECRET: z.string().optional(),
+  DARAJA_WEBHOOK_SECRET: z.string().optional(),
+  /** Reject webhook calls outright when no secret is configured. */
+  PAYMENT_WEBHOOK_STRICT: z
+    .string()
+    .optional()
+    .transform((v) => v === "true" || v === "1"),
 });
 
 const parsed = schema.safeParse(process.env);

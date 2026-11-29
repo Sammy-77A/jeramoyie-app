@@ -1,29 +1,30 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { handlePaymentWebhook } from "@/lib/services/payments";
-import { env } from "@/lib/env";
+import { checkWebhook } from "@/lib/payments/webhook-auth";
 
 /**
  * Single webhook entry point for every gateway:
  *   /api/payments/webhook/<provider-id>
  *
  * The adapter named in the URL parses its own payload; this route only decides
- * auth and always answers 2xx so providers stop retrying. A rejected or
- * duplicate delivery is logged, never surfaced as an error to the provider.
+ * auth. Duplicates and unknown references are acknowledged so providers stop
+ * retrying; a failed ledger write is answered 500 so they do retry.
  */
 export async function POST(request: NextRequest, ctx: { params: Promise<{ provider: string }> }) {
   const { provider } = await ctx.params;
 
-  if (env.PAYMENT_WEBHOOK_SECRET) {
-    const provided =
-      request.nextUrl.searchParams.get("key") ?? request.headers.get("x-webhook-secret") ?? "";
-    if (provided !== env.PAYMENT_WEBHOOK_SECRET) {
-      return NextResponse.json({ ok: false, error: "unauthorised" }, { status: 401 });
-    }
+  // Read the body as text first: a signature is computed over the bytes as
+  // sent, so parsing and re-serialising would break it.
+  const raw = await request.text();
+  const check = checkWebhook(provider, request, raw);
+  if (!check.ok) {
+    console.warn(`[webhook:${provider}] rejected — ${check.reason}`);
+    return NextResponse.json({ ok: false, error: "unauthorised" }, { status: 401 });
   }
 
   let payload: unknown;
   try {
-    payload = await request.json();
+    payload = raw ? JSON.parse(raw) : {};
   } catch {
     return NextResponse.json({ ok: false, error: "invalid json" }, { status: 400 });
   }
