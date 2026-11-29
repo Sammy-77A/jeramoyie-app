@@ -9,7 +9,7 @@ import { payoutsAvailable } from "@/lib/payments";
 import { logAdminAction } from "@/lib/services/audit";
 import { notify } from "@/lib/notify";
 import { formatKes } from "@/lib/money";
-import { Alert, buttonClass, Card, Empty, PageHeader, Status, Table } from "@/components/ui";
+import { Alert, buttonClass, buttonOutlineClass, Card, Empty, PageHeader, Status, Table } from "@/components/ui";
 
 export const metadata = { title: "Welfare approvals" };
 
@@ -87,7 +87,16 @@ export default async function AdminWelfarePage({
 
   return (
     <div className="space-y-6">
-      <PageHeader compact title="Welfare" subtitle="Decide claims and record payouts." />
+      <PageHeader
+        compact
+        title="Welfare"
+        subtitle="Decide claims and record payouts."
+        action={
+          <a href="/admin/welfare/export" className={buttonOutlineClass}>
+            Export CSV
+          </a>
+        }
+      />
 
       {params.error ? <Alert tone="error">{params.error}</Alert> : null}
       {params.ok ? <Alert tone="success">Saved.</Alert> : null}

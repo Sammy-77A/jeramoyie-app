@@ -138,7 +138,15 @@ export default async function AdminFinancePage({
         </form>
       </Card>
 
-      <Card title="Latest savings entries">
+      <Card
+        title="Latest savings entries"
+        subtitle="The whole money book, all four rows sets, exports as one sheet."
+      >
+        <p className="mb-4">
+          <a href="/admin/finance/export" className={buttonOutlineClass}>
+            Export money book (CSV)
+          </a>
+        </p>
         <Table
           head={[
             "Member",

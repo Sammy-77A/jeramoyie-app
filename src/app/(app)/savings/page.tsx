@@ -22,6 +22,7 @@ import {
   Status,
   Table,
   buttonClass,
+  buttonOutlineClass,
   inputClass,
   labelClass,
 } from "@/components/ui";
@@ -101,6 +102,11 @@ export default async function SavingsPage({
       <PageHeader
         title="Savings"
         subtitle="Your two books, welfare and weekly contributions in one place."
+        action={
+          <a href="/savings/export" className={buttonOutlineClass}>
+            Export CSV
+          </a>
+        }
       />
 
       {params.error ? <Alert tone="error">{params.error}</Alert> : null}

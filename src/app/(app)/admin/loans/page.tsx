@@ -7,7 +7,7 @@ import { castDecision, disburseLoan, approvalThreshold, loanVoteCounts, LOAN_LAB
 import { logAdminAction } from "@/lib/services/audit";
 import { notify } from "@/lib/notify";
 import { formatKes } from "@/lib/money";
-import { Alert, buttonClass, Card, PageHeader, Status, Table } from "@/components/ui";
+import { Alert, buttonClass, buttonOutlineClass, Card, PageHeader, Status, Table } from "@/components/ui";
 
 export const metadata = { title: "Loans" };
 
@@ -81,9 +81,15 @@ export default async function AdminLoansPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader compact
+      <PageHeader
+        compact
         title="Loan approvals"
         subtitle={`${threshold} approvals auto-approve. The Loan Chairperson can approve alone.`}
+        action={
+          <a href="/admin/loans/export" className={buttonOutlineClass}>
+            Export CSV
+          </a>
+        }
       />
 
       {params.error ? <Alert tone="error">{params.error}</Alert> : null}

@@ -64,7 +64,16 @@ export default async function AdminMembersPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader compact title="Members" subtitle={`${rows.length} registered · role: ${admin.role}`} />
+      <PageHeader
+        compact
+        title="Members"
+        subtitle={`${rows.length} registered · role: ${admin.role}`}
+        action={
+          <a href="/admin/members/export" className={buttonOutlineClass}>
+            Export CSV
+          </a>
+        }
+      />
 
       <Card title="Find a member">
         <form action={searchMembers} className="flex flex-wrap items-end gap-3">
