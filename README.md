@@ -184,6 +184,11 @@ These hold by construction, and the integration tests pin them down:
 - **Collected-but-uncredited payments surface.** A payment left behind by a
   hard failure is listed under *Finance → Collected but not credited* for an
   office bearer to record by hand.
+- **Community repayments are witnessed, never self-attested.** A community
+  customer cannot post money to the community book: `repayLoan` refuses a call
+  that is neither bound to the session customer nor recorded by an office
+  bearer, and the customer's loan lookup carries their id so a foreign loan
+  reads as missing. Office staff post the repayment from the community book.
 
 ## Business rules carried over
 

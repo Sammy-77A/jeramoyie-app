@@ -129,11 +129,25 @@ export async function repayLoan(input: {
   amount: number;
   method?: string;
   reference?: string;
+  /**
+   * Set when the customer is recording against their own loan. The loan lookup
+   * then carries the customer id, so a loan belonging to somebody else reads as
+   * missing. This is the only way money enters the book from a customer session.
+   */
+  customerId?: number;
+  /** Set when an office bearer records a repayment they witnessed. */
+  recordedByAdminId?: number;
 }) {
   if (input.amount <= 0) throw new Error("Enter an amount greater than zero");
+  if (!input.customerId && !input.recordedByAdminId) {
+    throw new Error("A repayment must be bound to a customer or recorded by the office");
+  }
 
   return db.transaction(async (tx) => {
-    const rows = await tx.select().from(communityLoans).where(eq(communityLoans.id, input.loanId)).limit(1);
+    const ownedBy = input.customerId
+      ? and(eq(communityLoans.id, input.loanId), eq(communityLoans.customerId, input.customerId))
+      : eq(communityLoans.id, input.loanId);
+    const rows = await tx.select().from(communityLoans).where(ownedBy).limit(1).for("update");
     const loan = rows[0];
     if (!loan) throw new Error("Loan not found");
     if (!["approved", "completed"].includes(loan.status)) throw new Error(`This loan is ${loan.status}`);

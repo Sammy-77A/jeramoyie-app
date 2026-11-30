@@ -7,7 +7,6 @@ import {
   customerLoanTotal,
   loansForCustomer,
   recentTransactions,
-  repayLoan,
   requestWithdrawal,
 } from "@/lib/services/community";
 import { amountSchema, formToObject } from "@/lib/validation";
@@ -37,23 +36,6 @@ async function borrowAction(formData: FormData) {
 
   if (failure) redirect(`/community?error=${encodeURIComponent(failure)}`);
   redirect("/community?ok=applied");
-}
-
-async function repayAction(formData: FormData) {
-  "use server";
-  const customer = await requireCustomer();
-  const data = formToObject(formData);
-  let failure: string | null = null;
-
-  try {
-    const amount = amountSchema.parse(data.amount);
-    await repayLoan({ loanId: Number(data.loanId), amount, method: "cash" });
-  } catch (error) {
-    failure = messageOf(error, "Could not repay");
-  }
-
-  if (failure) redirect(`/community?error=${encodeURIComponent(failure)}`);
-  redirect("/community?ok=repaid");
 }
 
 async function withdrawAction(formData: FormData) {
@@ -174,23 +156,11 @@ export default async function CommunityDashboard({
         )}
 
         {open.length > 0 ? (
-          <form action={repayAction} className="mt-4 grid gap-3 border-t border-line/70 pt-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
-            <div>
-              <label className={labelClass} htmlFor="loanId">Repay</label>
-              <select id="loanId" name="loanId" className={inputClass}>
-                {open.map(({ loan, product }) => (
-                  <option key={loan.id} value={loan.id}>
-                    {product?.productName ?? `Loan #${loan.id}`} · {formatKes(Number(loan.totalRepayable) - Number(loan.amountRepaid))} left
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="repayAmount">Amount (KSh)</label>
-              <input id="repayAmount" name="amount" inputMode="decimal" required className={inputClass} />
-            </div>
-            <button type="submit" className={buttonJadeClass}>Repay</button>
-          </form>
+          <p className="mt-4 border-t border-line/70 pt-4 text-sm text-body">
+            Repayments are posted by an office bearer who witnesses the cash, so every shilling has a
+            second pair of eyes on it. Take your loan number and the amount to the sacco desk and it
+            will appear here the same day.
+          </p>
         ) : null}
       </Card>
 

@@ -9,6 +9,7 @@ import {
   decideWithdrawal,
   pendingWithdrawals,
   allProducts,
+  repayLoan,
 } from "@/lib/services/community";
 import { logAdminAction } from "@/lib/services/audit";
 import { amountSchema, formToObject } from "@/lib/validation";
@@ -71,6 +72,32 @@ async function decideWithdrawalAction(formData: FormData) {
   });
   await logAdminAction(admin.id, `Community withdrawal ${data.action}`, `request=${data.id}`);
   redirect("/admin/community?ok=withdrawal");
+}
+
+async function recordRepaymentAction(formData: FormData) {
+  "use server";
+  const admin = await requireAdmin();
+  const data = formToObject(formData);
+  try {
+    const amount = amountSchema.parse(data.amount);
+    await repayLoan({
+      loanId: Number(data.loanId),
+      amount,
+      method: "cash",
+      reference: data.reference?.trim() || undefined,
+      recordedByAdminId: admin.id,
+    });
+    // The ledger row carries the customer and amount; the audit row names who
+    // witnessed the cash, which is the control the customer portal must not own.
+    await logAdminAction(
+      admin.id,
+      "Community repayment recorded",
+      `loan=${data.loanId} amount=${amount.toFixed(2)} ref=${data.reference?.trim() || "none"}`,
+    );
+    redirect("/admin/community?ok=repayment");
+  } catch (error) {
+    redirect(`/admin/community?error=${encodeURIComponent(error instanceof Error ? error.message : "Failed")}`);
+  }
 }
 
 export default async function AdminCommunityPage({
@@ -172,7 +199,7 @@ export default async function AdminCommunityPage({
         {loans.length === 0 ? (
           <Empty>No community loans yet.</Empty>
         ) : (
-          <Table head={["Customer", "Product", "Amount", "Repayable", "Status", "Action"]}>
+          <Table head={["Customer", "Product", "Amount", "Repayable", "Status", "Action", "Record repayment"]}>
             {loans.map(({ loan, name, product }) => (
               <tr key={loan.id}>
                 <td className="py-2 pr-4 text-body">{name ?? "—"}</td>
@@ -196,6 +223,28 @@ export default async function AdminCommunityPage({
                         </button>
                       </form>
                     </div>
+                  ) : null}
+                </td>
+                <td className="py-2">
+                  {["approved", "completed"].includes(loan.status) ? (
+                    <form action={recordRepaymentAction} className="flex justify-end gap-2">
+                      <input type="hidden" name="loanId" value={loan.id} />
+                      <input
+                        name="reference"
+                        placeholder="Receipt"
+                        aria-label="Receipt or reference"
+                        className={inputClass + " w-24 !px-2 !py-1 !text-xs"}
+                      />
+                      <input
+                        name="amount"
+                        inputMode="decimal"
+                        placeholder="Amount"
+                        required
+                        aria-label="Repayment amount"
+                        className={inputClass + " w-24 !px-2 !py-1 !text-xs"}
+                      />
+                      <button className={buttonClass + " !px-3 !py-1 !text-xs"}>Post</button>
+                    </form>
                   ) : null}
                 </td>
               </tr>
